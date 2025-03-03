@@ -1,17 +1,20 @@
 package cli_cj
 
-import std.collection.HashMap
+import std.collection.{HashMap, ArrayList}
 
 public class Command {
     var _group = Option<String>.None
     var _about = Option<String>.None
     var _usage = Option<String>.None
     var _help = Option<String>.None
-    // Note, i64方便output转换为空格数量
+    var _action = Option<(HashMap<String, String>) -> Unit>.None
+    // Note: i64方便output转换为空格数量
     var _ident = 2i64
     var _helpIdent = 8i64
     let args = HashMap<String, Arg>()
-    var subcommands = HashMap<String, Command>()
+    let requireArgs = Option<ArrayList<String>>.None
+    let subcommands = HashMap<String, Command>()
+    // Hack: 用在output方面，等之后管道符改版可换成更好的实现
     let output = StringBuilder()
 
     public Command(let name: String) {}
@@ -19,7 +22,11 @@ public class Command {
     public func arg(arg: Arg) {
         match (this.args.get(arg.name)) {
             case Some(_) => throw IllegalArgumentException("重复定义: ${arg.name}")
-            case None => this.args.add(arg.name, arg)
+            case None =>
+                this.args.add(arg.name, arg)
+                if (arg._isRequire) {
+                    this.requireArgs.getOrDefault({=> ArrayList()}).add(arg.name)
+                }
         }
 
         this
@@ -60,6 +67,12 @@ public class Command {
 
     public func ident(ident: Int64) {
         this._ident = ident
+
+        this
+    }
+
+    public func action(action: (HashMap<String, String>) -> Unit) {
+        this._action = Some(action)
 
         this
     }
