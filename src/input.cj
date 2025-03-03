@@ -6,7 +6,10 @@ import std.collection.{ArrayList, HashMap}
 const ARG_NAME_INDEX = 0
 
 func inputMatch(command: Command) {
+    // Hack: 管道符改版后可能会有更好的写法
     let (userCommand, userArgs) = inputArgumentsParser()
+
+    inputArgumentsAnalyze(command, userCommand, userArgs)
 }
 
 func inputArgumentsParser() {
@@ -60,4 +63,45 @@ func inputArgumentsParser() {
     }
 
     (subcommands, args)
+}
+
+func inputArgumentsAnalyze(command: Command, userCommands: Option<String>, userArgs: Option<ArrayList<String>>) {
+    let targetCommand = match (userCommands) {
+        case None => command
+        case Some(t) => targetCommandMatch(command, t)
+    }
+
+    requireArgsCheck(targetCommand.requireArgs, userArgs)
+}
+
+func targetCommandMatch(command: Command, userCommands: String): Command {
+    if (userCommands.isEmpty()) {
+        return command
+    }
+
+    let targetCommand = userCommands.split(" ")
+    match (command.subcommands.get(targetCommand[ARG_NAME_INDEX])) {
+        case None => throw IllegalArgumentException("输入不存在的命令")
+        // Note: targetCommand[0]是Arg.name, 后面的是对应参数
+        case Some(t) => targetCommandMatch(t, targetCommand[1..].toString())
+    }
+}
+
+func requireArgsCheck(requireArgs: Option<ArrayList<String>>, userArgs: Option<ArrayList<String>>) {
+    match (requireArgs) {
+        case None => ()
+        case Some(t) =>
+            // Hack: 可能会有更简洁的写法?
+            for (value in t) {
+            // Note: 该操作是取出每个输入参数的参数名, 匹配是否包含subcommand中的必要参数
+            // eg. userArgs = ["1", "111", "111"], 操作目的是取出参数名: userArgs[0]
+            if (!userArgs  // cjlint-ignore !G.ERR.03 description
+                .getOrThrow({=> IllegalArgumentException("缺少必要参数")})
+                .iterator()
+                .map({x => x.split("")[ARG_NAME_INDEX]})
+                .contains(value)) {
+                throw IllegalArgumentException("缺少必要参数")
+            }
+        }
+    }
 }
