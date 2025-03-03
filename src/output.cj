@@ -32,7 +32,7 @@ func usageOutput(command: Command): Command {
     command
 }
 
-// Todo, 需要补上各种信息缺失情况的处理
+// Todo: 需要补上各种信息缺失情况的处理
 func subcommandOutput(command: Command): Command {
     if (!command.subcommands.isEmpty()) {
         var maxCommandNameLength = 0
@@ -69,7 +69,7 @@ func subcommandOutput(command: Command): Command {
     command
 }
 
-// Todo, 需要补上各种信息缺失情况的处理
+// Todo: 需要补上各种信息缺失情况的处理
 func argsOutput(command: Command) {
     if (!command.args.isEmpty()) {
         var maxArgNameLength = 0
@@ -98,7 +98,7 @@ func argsOutput(command: Command) {
                     "-${x}, " |> command.output.append
                 }
 
-                // Note, 实现上下帮助信息对齐
+                // Note: 实现上下帮助信息对齐
                 "--${i.name.padEnd(maxArgNameLength)} " |> command.output.append
 
                 Array(command._helpIdent, repeat: " ") |> command.output.append
