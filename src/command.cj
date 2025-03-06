@@ -1,4 +1,4 @@
-package cli_cj
+package cli
 
 import std.collection.{HashMap, ArrayList}
 

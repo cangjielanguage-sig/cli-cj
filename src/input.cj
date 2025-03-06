@@ -1,4 +1,4 @@
-package cli_cj
+package cli
 
 import std.process.Process
 import std.collection.{ArrayList, HashMap}

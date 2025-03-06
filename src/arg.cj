@@ -1,4 +1,4 @@
-package cli_cj
+package cli
 
 public class Arg {
     var _group = Option<String>.None

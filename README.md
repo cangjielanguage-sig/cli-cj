@@ -4,7 +4,7 @@
 
 示例:
 ```cangjie
-import cli_cj.{Arg, Command}
+import cli.{Arg, Command}
 
 main() {
     Command("")
