@@ -7,13 +7,14 @@ public class Command {
     var _about = Option<String>.None
     var _usage = Option<String>.None
     var _help = Option<String>.None
-    var _action = Option<(HashMap<String, String>) -> Unit>.None
+    var _action = Option<(Option<HashMap<String, Array<String>>>) -> Unit>.None
+    var subcommands = Option<HashMap<String, Command>>.None
+    var requireArgs = Option<ArrayList<String>>.None
+    var setValueArgs = Option<ArrayList<String>>.None
     // Note: i64方便output转换为空格数量
     var _ident = 2i64
     var _helpIdent = 8i64
     let args = HashMap<String, Arg>()
-    let requireArgs = Option<ArrayList<String>>.None
-    let subcommands = HashMap<String, Command>()
     // Hack: 用在output方面，等之后管道符改版可换成更好的实现
     let output = StringBuilder()
 
@@ -24,8 +25,15 @@ public class Command {
             case Some(_) => throw IllegalArgumentException("重复定义: ${arg.name}")
             case None =>
                 this.args.add(arg.name, arg)
+
                 if (arg._isRequire) {
-                    this.requireArgs.getOrDefault({=> ArrayList()}).add(arg.name)
+                    this.requireArgs = this.requireArgs.getOrDefault {ArrayList()}
+                    this.requireArgs?.add(arg.name)
+                }
+
+                if (arg.value.isSome()) {
+                    this.setValueArgs = this.setValueArgs.getOrDefault {ArrayList()}
+                    this.setValueArgs?.add(arg.name)
                 }
         }
 
@@ -33,9 +41,11 @@ public class Command {
     }
 
     public func subcommand(subcommand: Command) {
-        match (this.subcommands.get(subcommand.name)) {
+        match (this.subcommands?.get(subcommand.name)) {
             case Some(_) => throw IllegalArgumentException("重复定义: ${subcommand.name}")
-            case None => this.subcommands.add(subcommand.name, subcommand)
+            case None =>
+                this.subcommands = this.subcommands.getOrDefault {HashMap()}
+                this.subcommands?.add(subcommand.name, subcommand)
         }
 
         this
@@ -71,7 +81,7 @@ public class Command {
         this
     }
 
-    public func action(action: (HashMap<String, String>) -> Unit) {
+    public func action(action: (Option<HashMap<String, Array<String>>>) -> Unit) {
         this._action = Some(action)
 
         this

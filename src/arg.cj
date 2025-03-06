@@ -1,11 +1,12 @@
 package cli
 
+import std.collection.ArrayList
+
 public class Arg {
     var _group = Option<String>.None
     var _help = Option<String>.None
     var _short = Option<Rune>.None
-    var _value = Option<String>.None
-    var _action = ArgAction.Set
+    var value = Option<ArrayList<String>>.None
     var _isRequire = false
 
     /* ID同时作为长参数, 长参数默认启用
@@ -25,8 +26,19 @@ public class Arg {
         this
     }
 
-    public func defaultValue(value: String) {
-        this._value = Some(value)
+    public func defaultValue(value: ToString) {
+        this.value = Some(ArrayList([value.toString()]))
+
+        this
+    }
+
+    public func defaultValue(value: Array<ToString>) {
+        let tmp = ArrayList<String>()
+        for (_value in value) {
+            tmp.add(_value.toString())
+        }
+
+        this.value = Some(tmp)
 
         this
     }
@@ -37,21 +49,9 @@ public class Arg {
         this
     }
 
-    public func action(action: ArgAction) {
-        this._action = action
-
-        this
-    }
-
     public func isRequire(isRequire: Bool) {
         this._isRequire = isRequire
 
         this
     }
-}
-
-public enum ArgAction {
-    | Set
-    | SetTrue
-    | Append
 }
