@@ -85,6 +85,6 @@ public class Command {
 
     // 开始获取终端输入
     public func build() {
-        cliOutput(this)
+        this |> inputMatch
     }
 }
