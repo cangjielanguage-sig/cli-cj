@@ -7,7 +7,7 @@ public class Command {
     var _about = Option<String>.None
     var _usage = Option<String>.None
     var _help = Option<String>.None
-    var _action = Option<(Option<HashMap<String, Array<String>>>) -> Unit>.None
+    var _action = Option<(ArgMatch) -> Unit>.None
     var subcommands = Option<HashMap<String, Command>>.None
     var requireArgs = Option<ArrayList<String>>.None
     var setValueArgs = Option<ArrayList<String>>.None
@@ -20,7 +20,8 @@ public class Command {
 
     public Command(let name: String) {}
 
-    public func arg(arg: Arg) {
+    // 异常: IllegalArgumentException
+    public func arg(arg: Arg): This {
         match (this.args.get(arg.name)) {
             case Some(_) => throw IllegalArgumentException("重复定义: ${arg.name}")
             case None =>
@@ -40,7 +41,8 @@ public class Command {
         this
     }
 
-    public func subcommand(subcommand: Command) {
+    // 异常: IllegalArgumentException
+    public func subcommand(subcommand: Command): This {
         match (this.subcommands?.get(subcommand.name)) {
             case Some(_) => throw IllegalArgumentException("重复定义: ${subcommand.name}")
             case None =>
@@ -51,50 +53,50 @@ public class Command {
         this
     }
 
-    public func about(about: String) {
+    public func about(about: String): This {
         this._about = Some(about)
 
         this
     }
 
-    public func help(help: String) {
+    public func help(help: String): This {
         this._help = Some(help)
 
         this
     }
 
-    public func usage(usage: String) {
+    public func usage(usage: String): This {
         this._usage = Some(usage)
 
         this
     }
 
-    public func group(group: String) {
+    public func group(group: String): This {
         this._group = Some(group)
 
         this
     }
 
-    public func ident(ident: Int64) {
+    public func ident(ident: Int64): This {
         this._ident = ident
 
         this
     }
 
-    public func action(action: (Option<HashMap<String, Array<String>>>) -> Unit) {
+    public func action(action: (ArgMatch) -> Unit): This {
         this._action = Some(action)
 
         this
     }
 
-    public func helpIdent(helpIdent: Int64) {
+    public func helpIdent(helpIdent: Int64): This {
         this._helpIdent = helpIdent
 
         this
     }
 
     // 开始获取终端输入
-    public func build() {
+    public func build(): Unit {
         this |> inputMatch
     }
 }
