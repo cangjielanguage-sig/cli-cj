@@ -11,14 +11,7 @@ func inputMatch(command: Command) {
 
     let (userCommand, userArgs) = inputArgsAnalyze(command, _userCommand, _userArgs)
 
-    let args = HashMap<String, Array<String>>()
-    if (let Some(t) <- userArgs) {
-        for ((argName, argValues) in t) {
-            args.add(argName, argValues.toArray())
-        }
-    }
-
-    userCommand._action.getOrThrow {IllegalArgumentException("${userCommand.name} 命令没有设置action")}(ArgMatch(args)) // cjlint-ignore !G.ERR.03 description
+    commandExec(userCommand, userArgs)
 }
 
 func inputArsParser() {
@@ -73,7 +66,7 @@ func inputArgsAnalyze(command: Command, userCommands: Option<Array<String>>, use
 func targetCommandMatch(command: Command, userCommands: Option<Array<String>>): Command {
     match (userCommands) {
         case None => command
-        case Some(t) => match ((command.subcommands?.get(t[0])).flatten()) {
+        case Some(value) => match ((command.subcommands?.get(value[0])).flatten()) {
             case None => throw IllegalArgumentException("输入不存在的命令")
             case Some(t) =>
                 // Hack: 可能有更简洁的写法?
@@ -94,30 +87,42 @@ func getArgs(command: Command, userArgs: Array<String>) {
         // Hack, 似乎有更简洁的写法
         let (argMode, argAction) = match (arg._action) {
             case ArgAction.SetTrue => (ArgumentMode.NoValue, {
-                    i: String =>
-                    // Todo, 等核心库改进了再启用, 上面改成OptionalValue
+                    _: String =>
+                    // Todo, 等核心库改进了再启用, 上面改成OptionalValue, 下方同理
                     // if (!i.isEmpty()) {
                     //     throw IllegalArgumentException("${arg.name} 参数不接受输入")
                     // }
 
-                    if (i.isEmpty()) {
-                        if (args.get(arg.name).isNone()) {
-                            // Note: 方便后续接入计算出现次数的Action等
-                            args.add(arg.name, ArrayList<String>([i]))
-                        } else {
-                            args.get(arg.name).getOrDefault {ArrayList()}.add(i)
-                        }
+                    // Note: 方便后续接入计算出现次数的Action等, 下方同理
+                    match (args.get(arg.name)) {
+                        case None => args.add(arg.name, ArrayList<String>(["true"]))
+                        case Some(t) => t.add("true")
                     }
+
+                    return
+                })
+            case ArgAction.SetFalse => (ArgumentMode.NoValue, {
+                    _: String =>
+                    // if (!i.isEmpty()) {
+                    //     throw IllegalArgumentException("${arg.name} 参数不接受输入")
+                    // }
+
+                    // Note: 方便后续接入计算出现次数的Action等, 下方同理
+                    match (args.get(arg.name)) {
+                        case None => args.add(arg.name, ArrayList<String>(["false"]))
+                        case Some(t) => t.add("false")
+                    }
+
+                    return
                 })
             case _ => (ArgumentMode.RequiredValue, {
-                    i: String => if (i.isEmpty()) {
-                        if (args.get(arg.name).isNone()) {
-                            // Note: 方便后续接入计算出现次数的Action等
-                            args.add(arg.name, ArrayList<String>([i]))
-                        } else {
-                            args.get(arg.name).getOrDefault {ArrayList()}.add(i)
-                        }
+                    i: String =>
+                    match (args.get(arg.name)) {
+                        case None => args.add(arg.name, ArrayList<String>([i]))
+                        case Some(t) => t.add(i)
                     }
+
+                    return
                 })
         }
 
@@ -127,7 +132,29 @@ func getArgs(command: Command, userArgs: Array<String>) {
         }
     }
 
-    let _ = parseArguments(userArgs, argSpecs)
+    parseArguments(userArgs, argSpecs)
 
     args
+}
+
+func commandExec(userCommand: Command, userArgs: Option<HashMap<String, ArrayList<String>>>) {
+    let args = HashMap<String, Array<String>>()
+
+    // Note: 检查每个arg是否有默认值
+    for ((argName, arg) in userCommand.args) {
+        if (let Some(t) <- arg.value) {
+            args.add(argName, t.toArray())
+        }
+    }
+
+    if (let Some(t) <- userArgs) {
+        for ((argName, argValues) in t) {
+            match (args.get(argName)) {
+                case None => args.add(argName, argValues.toArray())
+                case Some(t) => args.add(argName, t.concat(argValues.toArray()))
+            }
+        }
+    }
+
+    userCommand._action.getOrThrow {IllegalArgumentException("${userCommand.name} 命令没有设置action")}(ArgMatch(args)) // cjlint-ignore !G.ERR.03 description
 }

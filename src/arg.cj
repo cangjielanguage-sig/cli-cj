@@ -57,6 +57,12 @@ public class Arg {
     }
 
     public func action(action: ArgAction): This {
+        match (action) {
+            case ArgAction.SetTrue => this.value = Some(ArrayList(["false"]))
+            case ArgAction.SetFalse => this.value = Some(ArrayList(["true"]))
+            case _ => ()
+        }
+
         this._action = action
 
         this
@@ -66,36 +72,27 @@ public class Arg {
 public enum ArgAction {
     | Set
     | SetTrue
+    | SetFalse
     | Append
+    | ...
 }
 
 public struct ArgMatch {
     public ArgMatch(let args: HashMap<String, Array<String>>) {}
 
     public func get(name: String): Option<String> {
-        match ((this.args.get(name)?.last).flatten()) {
-            case Some(t) where !t.isEmpty() => Some(t)
-            case _ => None
-        }
+        (this.args.get(name)?.last).flatten()
     }
 
     public func getArray(name: String): Option<Array<String>> {
-        match (this.args.get(name)) {
-            // Note: input部分已经阻止了空数据输入, 若这里取第一个数据仍未空, 就可以判为SetTrue类型, 即数据为None
-            case Some(t) where !t[0].isEmpty() => Some(t)
-            case _ => None
-        }
+        this.args.get(name)
     }
 
-    public func isEnable(name: String): Option<Bool> {
-        match (this.args.get(name)) {
-            case Some(t) =>
-                if (t.isEmpty()) {
-                    Some(false)
-                } else {
-                    Some(true)
-                }
-            case None => Option<Bool>.None
+    public func isEnable(name: String): Bool {
+        match (args.get(name)?.last) {
+            case Some(t) where t == "false" => false
+            case Some(_) => true
+            case None => false
         }
     }
 }
