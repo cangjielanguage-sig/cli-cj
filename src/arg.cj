@@ -1,5 +1,6 @@
 package cli
 
+import std.convert.Parsable
 import std.collection.{ArrayList, HashMap}
 
 public class Arg {
@@ -80,12 +81,48 @@ public enum ArgAction {
 public struct ArgMatch {
     public ArgMatch(let args: HashMap<String, Array<String>>) {}
 
-    public func get(name: String): Option<String> {
-        (this.args.get(name)?.last).flatten()
+    /*  异常: 
+        IllegalArgumentException
+        NoneValueException */
+    public func get<T>(name: String): T where T <: Parsable<T> {
+        T.parse((this.args.get(name)?.last).flatten().getOrThrow())
     }
 
-    public func getArray(name: String): Option<Array<String>> {
-        this.args.get(name)
+    public func tryGet<T>(name: String): Option<T> where T <: Parsable<T> {
+        match ((this.args.get(name)?.last).flatten()) {
+            case None => None
+            case Some(t) => T.tryParse(t)
+        }
+    }
+
+    /*  异常: 
+        IllegalArgumentException
+        NoneValueException */
+    public func getArray<T>(name: String): Array<T> where T <: Parsable<T> {
+        let data = ArrayList<T>()
+
+        for (v in this.args.get(name).getOrThrow()) {
+            data.add(T.parse(v))
+        }
+
+        data.toArray()
+    }
+
+    public func tryGetArray<T>(name: String): Option<Array<T>> where T <: Parsable<T> {
+        match (this.args.get(name)) {
+            case None => None
+            case Some(t) =>
+                let data = ArrayList<T>()
+
+                for (v in t) {
+                    match (T.tryParse(v)) {
+                        case None => return None
+                        case Some(k) => data.add(k)
+                    }
+                }
+
+                Some(data.toArray())
+        }
     }
 
     public func isEnable(name: String): Bool {
