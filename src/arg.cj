@@ -33,7 +33,7 @@ public class Arg {
         this
     }
 
-    public func defaultValue<T>(value: Array<T>): This where T <: ToString {
+    public func defaultValue<T>(value: Iterable<T>): This where T <: ToString {
         let tmp = ArrayList<String>()
         for (_value in value) {
             tmp.add(_value.toString())
