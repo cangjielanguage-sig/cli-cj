@@ -2,42 +2,30 @@
 
 一个简单的cli库
 
-示例:
+输入示例:
 ```cangjie
-import cli.{Arg, Command}
+import cli.*
 
 main() {
     Command("")
-        .usage("demo [Options] <Command>")
-        .about("cli demo")
-        .subcommand(
-            Command("update")
-                .group("Command")
-                .help("test")
-            )
         .arg(
             Arg("name")
                 .short(r'n')
-                .help("person")
-                .group("Options")
+                .action(ArgAction.Set)
+                .defaultValue(1)
             )
+        .action({ args =>
+            args.get<UInt8>("name") |> println
+            args.getArray<UInt8>("name") |> println
+            args.isEnable("name") |> println
+        })
         .build()
 }
 ```
 
 ```bash
-$ demo
-cli demo
-
-demo [Options] <Command>
-
-Command:
-  update        test
-
-Options:
-  -n, --name         person
+$ main --name 2 -n 3
+3
+[1, 2, 3]
+true
 ```
-
-# 帮助信息模板
-
-![](docs/images/帮助信息模板.png)
