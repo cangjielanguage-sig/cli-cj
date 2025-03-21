@@ -1,160 +1,191 @@
 package cli
 
+import std.collection.{ArrayList, HashMap, collectArray, collectArrayList, all}
+import std.argopt.ArgumentParseException
 import std.env.getCommandLine
-import std.argopt.{ArgumentSpec, ArgumentParseException, parseArguments, ArgumentMode}
-import std.collection.{ArrayList, HashMap}
 
-// 异常: IllegalArgumentException
 func inputMatch(command: Command) {
-    // Hack: 管道符改版后可能会有更好的写法
-    let (_userCommand, _userArgs) = inputArsParser()
-
-    let (userCommand, userArgs) = inputArgsAnalyze(command, _userCommand, _userArgs)
-
-    commandExec(userCommand, userArgs)
+    let argsParser = inputArsParser()
+    let (targetCommand, args) = inputArgsAnalyze(command, argsParser)
+    commandExec(targetCommand, args)
 }
 
-func inputArsParser() {
+func inputArsParser(): ArgsParser {
     // Note: 0是命令名
-    let inputArgs = getCommandLine()[1..]
-    var subcommands = Option<ArrayList<String>>.None
-    var argsStartIndex = 0
+    let inputArgs = getCommandLine()[1..].iterator().enumerate()
+    let subcommands = ArrayList<InputArgs>()
+    let positionalArgs = ArrayList<InputArgs>()
+    let args = HashMap<String, ArrayList<InputArgs>>()
+    var isArgs = false
 
-    for (value in inputArgs) {
-        if (!value.contains("-")) {
-            subcommands = subcommands.getOrDefault {ArrayList<String>()}
-            subcommands?.add(value)
-            argsStartIndex += 1
-        } else {
-            break
-        }
-    }
+    while (let Some((i, v)) <- inputArgs.next()) {
+        if (v.contains("-")) {
+            isArgs = true
 
-    if (inputArgs[argsStartIndex..].isEmpty()) {
-        (subcommands?.toArray(), Option<Array<String>>.None)
-    } else {
-        (subcommands?.toArray(), Some(inputArgs[argsStartIndex..]))
-    }
-}
-
-// 异常: ArgumentParseException
-func inputArgsAnalyze(command: Command, userCommands: Option<Array<String>>, userArgs: Option<Array<String>>) {
-    let targetCommand = match (userCommands) {
-        case None => command
-        case Some(t) => targetCommandMatch(command, t)
-    }
-
-    var args = Option<HashMap<String, ArrayList<String>>>.None
-    if (let Some(t) <- userArgs) {
-        args = getArgs(targetCommand, t)
-    }
-
-    // Note: 检查输入参数是否包含所有的必须参数
-    if (let Some(t) <- targetCommand.requireArgs) {
-        match (args?.keys().contains(all: t)) {
-            case Some(t) where t == true => () // cjlint-ignore !G.EXP.06 description
-
-            // Todo, 之后改成指出具体缺失参数
-            case _ => throw ArgumentParseException("缺少必要参数, 请对照必要参数表:\n${t.toString()}")
-        }
-    }
-
-    (targetCommand, args)
-}
-
-// 异常: IllegalArgumentException
-func targetCommandMatch(command: Command, userCommands: Option<Array<String>>): Command {
-    match (userCommands) {
-        case None => command
-        case Some(value) => match ((command.subcommands?.get(value[0])).flatten()) {
-            case None => throw IllegalArgumentException("输入不存在的命令")
-            case Some(t) =>
-                // Hack: 可能有更简洁的写法?
-                if (userCommands?.size == 1) {
-                    targetCommandMatch(t, None)
-                } else {
-                    targetCommandMatch(t, userCommands?[1..])
+            let v = v.trimStart([r'-'])
+            match (inputArgs.next()) {
+                case Some((next_i, next_v)) where !next_v.contains("-") => match (args.get(v)) {
+                    case Some(t) => t.add(InputArgs(next_v, next_i))
+                    case None => args.add(v, ArrayList([InputArgs(next_v, next_i)]))
                 }
-        }
-    }
-}
-
-func getArgs(command: Command, userArgs: Array<String>) {
-    let argSpecs = Array<ArgumentSpec>(command.args.size) {_ => ArgumentSpec.NonOptions {_ =>}}
-    let args = HashMap<String, ArrayList<String>>()
-
-    for ((index, arg) in command.args.values().iterator().enumerate()) {
-        // Hack, 似乎有更简洁的写法
-        let (argMode, argAction) = match (arg._action) {
-            case ArgAction.SetTrue => (ArgumentMode.NoValue, {
-                    _: String =>
-                    // Todo, 等核心库改进了再启用, 上面改成OptionalValue, 下方同理
-                    // if (!i.isEmpty()) {
-                    //     throw IllegalArgumentException("${arg.name} 参数不接受输入")
-                    // }
-
-                    // Note: 方便后续接入计算出现次数的Action等, 下方同理
-                    match (args.get(arg.name)) {
-                        case None => args.add(arg.name, ArrayList<String>(["true"]))
-                        case Some(t) => t.add("true")
-                    }
-
-                    return
-                })
-            case ArgAction.SetFalse => (ArgumentMode.NoValue, {
-                    _: String =>
-                    // if (!i.isEmpty()) {
-                    //     throw IllegalArgumentException("${arg.name} 参数不接受输入")
-                    // }
-
-                    // Note: 方便后续接入计算出现次数的Action等, 下方同理
-                    match (args.get(arg.name)) {
-                        case None => args.add(arg.name, ArrayList<String>(["false"]))
-                        case Some(t) => t.add("false")
-                    }
-
-                    return
-                })
-            case _ => (ArgumentMode.RequiredValue, {
-                    i: String =>
-                    match (args.get(arg.name)) {
-                        case None => args.add(arg.name, ArrayList<String>([i]))
-                        case Some(t) => t.add(i)
-                    }
-
-                    return
-                })
-        }
-
-        match (arg._short) {
-            case Some(t) => argSpecs[index] = ArgumentSpec.Full(arg.name, t, argMode, argAction)
-            case None => argSpecs[index] = ArgumentSpec.Long(arg.name, argMode, argAction)
-        }
-    }
-
-    parseArguments(userArgs, argSpecs)
-
-    args
-}
-
-func commandExec(userCommand: Command, userArgs: Option<HashMap<String, ArrayList<String>>>) {
-    let args = HashMap<String, Array<String>>()
-
-    // Note: 检查每个arg是否有默认值
-    for ((argName, arg) in userCommand.args) {
-        if (let Some(t) <- arg.value) {
-            args.add(argName, t.toArray())
-        }
-    }
-
-    if (let Some(t) <- userArgs) {
-        for ((argName, argValues) in t) {
-            match (args.get(argName)) {
-                case None => args.add(argName, argValues.toArray())
-                case Some(t) => args.add(argName, t.concat(argValues.toArray()))
+                case _ => match (args.get(v)) {
+                    case Some(t) => t.add(InputArgs("", i))
+                    case None => args.add(v, ArrayList([InputArgs("", i)]))
+                }
+            }
+        } else {
+            if (!isArgs) {
+                subcommands.add(InputArgs(v, i))
+            } else {
+                positionalArgs.add(InputArgs(v, i))
             }
         }
     }
 
-    userCommand._action.getOrThrow {IllegalArgumentException("${userCommand.name} 命令没有设置action")}(ArgMatch(args)) // cjlint-ignore !G.ERR.03 description
+    ArgsParser(subcommands.toArray(), positionalArgs.toArray(), args)
+}
+
+func inputArgsAnalyze(command: Command, argsParser: ArgsParser) {
+    let (targetCommand, positionalArgs) = match (argsParser.subcommands.isEmpty()) {
+        case true => (command, Array<InputArgs>())
+        case false => targetCommandMatch(command, argsParser.subcommands)
+    }
+
+    let args = getArgs(targetCommand, argsParser.args, positionalArgs)
+
+    (targetCommand, args)
+}
+
+func targetCommandMatch(command: Command, userCommands: Array<InputArgs>): (Command, Array<InputArgs>) {
+    match ((command.subcommands?.get(userCommands[0].name)).flatten()) {
+        case None => (command, userCommands.toArray())
+        case Some(t) => targetCommandMatch(t, userCommands[1..])
+    }
+}
+
+// 异常: IllegalArgumentException
+func getArgs(command: Command, _args: HashMap<String, ArrayList<InputArgs>>, positionalArgs: Array<InputArgs>) {
+    let fullArgs = argLongShortCombine(command, _args)
+
+    if (let Some(t) <- command.requireArgs) {
+        if (!fullArgs.keys().contains(all: t)) {
+            throw IllegalArgumentException("没有输入必要参数, 请参考必要参数表: ${t}")
+        }
+    }
+
+    argActionCheck(command, fullArgs)
+
+    let args = setPositionalArgs(command, fullArgs, positionalArgs)
+
+    args
+}
+
+// 异常: IllegalArgumentException
+func argLongShortCombine(command: Command, _args: HashMap<String, ArrayList<InputArgs>>): HashMap<String, ArrayList<InputArgs>> {
+    let args = HashMap<String, ArrayList<InputArgs>>()
+
+    for (v in command.args.values()) {
+        let longNameArgs = match (_args.get(v.name)) {
+            case Some(t) =>
+                _args.remove(v.name)
+                t.toArray()
+            case None => Array<InputArgs>()
+        }
+        let shortNameArgs = match (v._short) {
+            case Some(short) => match (_args.get(short.toString())) {
+                case Some(t) =>
+                    _args.remove(short.toString())
+                    t.toArray()
+                case None => Array<InputArgs>()
+            }
+            case None => Array<InputArgs>()
+        }
+
+        let fullArgs = longNameArgs.concat(shortNameArgs) |> collectArrayList
+        if (!fullArgs.isEmpty()) {
+            args.add(v.name, fullArgs)
+        }
+    }
+
+    if (!_args.isEmpty()) {
+        throw IllegalArgumentException("输入不存在参数: ${_args.keys().toArray()}")
+    }
+
+    args
+}
+
+// 异常: ArgumentParseException
+func argActionCheck(command: Command, arg: HashMap<String, ArrayList<InputArgs>>) {
+    for (v in command.args.values()) {
+        match (v._action) {
+            case ArgAction.SetTrue | ArgAction.SetFalse =>
+                if (let Some(t) <- arg.get(v.name)) {
+                    if (!all {i: InputArgs => i.name.isEmpty()}(t)) {
+                        throw ArgumentParseException("${v.name} 参数不需要数值")
+                    }
+
+                    if (let ArgAction.SetTrue <- v._action) {
+                        arg.add(v.name, ArrayList(Array<InputArgs>(t.size, repeat: InputArgs("true", 0))))
+                    } else {
+                        arg.add(v.name, ArrayList(Array<InputArgs>(t.size, repeat: InputArgs("false", 0))))
+                    }
+                }
+            case _ => ()
+        }
+    }
+}
+
+func setPositionalArgs(command: Command, args: HashMap<String, ArrayList<InputArgs>>, positionalArgs: Array<InputArgs>) {
+    let argNames = command
+        .args
+        .values()
+        .iterator()
+        .filter {
+            i: Arg => match (i._action) {
+                case ArgAction.SetTrue | ArgAction.SetFalse => false
+                case _ => true
+            }
+        }
+        .map {i => i.name} |> collectArray
+
+    for ((i, v) in positionalArgs.iterator().enumerate()) {
+        let argName = argNames[i % argNames.size]
+        match (args.get(argName)) {
+            case Some(t) => t.add(v)
+            case None => args.add(argName, ArrayList<InputArgs>([v]))
+        }
+    }
+
+    for (v in args.values()) {
+        // Hack: 规避sort的按容量而不是实际大小排序的问题
+        v.sortBy(comparator: {
+            k, v => if (k.index > v.index) {
+                Ordering.GT
+            } else {
+                Ordering.LT
+            }
+        })
+        // sort(v, key: ({i => i.index}))
+    }
+
+    args
+}
+
+func commandExec(command: Command, _args: HashMap<String, ArrayList<InputArgs>>) {
+    let args = HashMap<String, Array<String>>()
+
+    for ((name, value) in _args) {
+        args.add(name, value.toArray().map {i: InputArgs => i.name})
+    }
+
+    command._action.getOrThrow {NoneValueException("${command.name} 参数没有设置对应行为")}(ArgMatch(args))
+}
+
+struct ArgsParser {
+    ArgsParser(let subcommands: Array<InputArgs>, let positionalArgs: Array<InputArgs>,
+        let args: HashMap<String, ArrayList<InputArgs>>) {}
+}
+
+struct InputArgs {
+    InputArgs(let name: String, let index: Int64) {}
 }
