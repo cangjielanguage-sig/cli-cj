@@ -75,6 +75,7 @@ public enum ArgAction {
     | SetTrue
     | SetFalse
     | Append
+    | Terminate(() -> Unit)
     | ...
 }
 

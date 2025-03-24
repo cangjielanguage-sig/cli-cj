@@ -3,6 +3,7 @@ package cli
 import std.collection.{ArrayList, HashMap, collectArray, collectArrayList, all}
 import std.argopt.ArgumentParseException
 import std.env.getCommandLine
+import std.env.exit
 
 func inputMatch(command: Command) {
     let argsParser = inputArsParser()
@@ -67,13 +68,13 @@ func targetCommandMatch(command: Command, userCommands: Array<InputArgs>): (Comm
 func getArgs(command: Command, _args: HashMap<String, ArrayList<InputArgs>>, positionalArgs: Array<InputArgs>) {
     let fullArgs = argLongShortCombine(command, _args)
 
+    argActionCheck(command, fullArgs)
+
     if (let Some(t) <- command.requireArgs) {
         if (!fullArgs.keys().contains(all: t)) {
             throw IllegalArgumentException("没有输入必要参数, 请参考必要参数表: ${t}")
         }
     }
-
-    argActionCheck(command, fullArgs)
 
     let args = setPositionalArgs(command, fullArgs, positionalArgs)
 
@@ -116,21 +117,25 @@ func argLongShortCombine(command: Command, _args: HashMap<String, ArrayList<Inpu
 
 // 异常: ArgumentParseException
 func argActionCheck(command: Command, arg: HashMap<String, ArrayList<InputArgs>>) {
-    for (v in command.args.values()) {
-        match (v._action) {
-            case ArgAction.SetTrue | ArgAction.SetFalse =>
-                if (let Some(t) <- arg.get(v.name)) {
-                    if (!all {i: InputArgs => i.name.isEmpty()}(t)) {
-                        throw ArgumentParseException("${v.name} 参数不需要数值")
+    for ((name, value) in arg) {
+        // Note: 因为在上个阶段已经验证过参数是否存在，实际上该函数一定进入
+        if (let Some(t) <- command.args.get(name)) {
+            match (t._action) {
+                case ArgAction.SetTrue | ArgAction.SetFalse =>
+                    if (!all {i: InputArgs => i.name.isEmpty()}(value)) {
+                        throw ArgumentParseException("${name} 参数不需要数值")
                     }
 
-                    if (let ArgAction.SetTrue <- v._action) {
-                        arg.add(v.name, ArrayList(Array<InputArgs>(t.size, repeat: InputArgs("true", 0))))
+                    if (let ArgAction.SetTrue <- t._action) {
+                        arg.add(name, ArrayList(Array<InputArgs>(value.size, repeat: InputArgs("true", 0))))
                     } else {
-                        arg.add(v.name, ArrayList(Array<InputArgs>(t.size, repeat: InputArgs("false", 0))))
+                        arg.add(name, ArrayList(Array<InputArgs>(value.size, repeat: InputArgs("false", 0))))
                     }
-                }
-            case _ => ()
+                case ArgAction.Terminate(f) =>
+                    f()
+                    exit(0)
+                case _ => ()
+            }
         }
     }
 }
@@ -180,7 +185,8 @@ func commandExec(command: Command, _args: HashMap<String, ArrayList<InputArgs>>)
 
     if (let Some(t) <- command.setValueArgs) {
         for (v in t) {
-            args.add(v, (command.args.get(v)?.value?.toArray().concat(args.get(v).getOrDefault {Array<String>()})).getOrThrow())
+            args.add(v,
+                (command.args.get(v)?.value?.toArray().concat(args.get(v).getOrDefault {Array<String>()})).getOrThrow())
         }
     }
 
