@@ -178,6 +178,12 @@ func commandExec(command: Command, _args: HashMap<String, ArrayList<InputArgs>>)
         args.add(name, value.toArray().map {i: InputArgs => i.name})
     }
 
+    if (let Some(t) <- command.setValueArgs) {
+        for (v in t) {
+            args.add(v, (command.args.get(v)?.value?.toArray().concat(args.get(v).getOrDefault {Array<String>()})).getOrThrow())
+        }
+    }
+
     command._action.getOrThrow {NoneValueException("${command.name} 参数没有设置对应行为")}(ArgMatch(args))
 }
 
