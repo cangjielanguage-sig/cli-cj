@@ -118,6 +118,12 @@ func argLongShortCombine(command: Command, _args: HashMap<String, ArrayList<Inpu
 // 异常: ArgumentParseException
 func argActionCheck(command: Command, arg: HashMap<String, ArrayList<InputArgs>>) {
     for ((name, value) in arg) {
+        // Hack, 等编译器问题修复后, 更改实现方法
+        if (name == "help") {
+            helpPrint(command)
+            exit(0)
+        }
+
         // Note: 因为在上个阶段已经验证过参数是否存在，实际上该函数一定进入
         if (let Some(t) <- command.args.get(name)) {
             match (t._action) {
@@ -131,9 +137,14 @@ func argActionCheck(command: Command, arg: HashMap<String, ArrayList<InputArgs>>
                     } else {
                         arg.add(name, ArrayList(Array<InputArgs>(value.size, repeat: InputArgs("false", 0))))
                     }
-                case ArgAction.Terminate(f) =>
-                    f()
-                    exit(0)
+                // Bug, 编译器无法通过, 暂时禁用
+                // case ArgAction.Terminate(f) =>
+                //     if (name == "help") {
+                //         currentCommand = Some(command)
+                //     }
+
+                //     f()
+                //     exit(0)
                 case _ => ()
             }
         }

@@ -4,7 +4,7 @@ import std.convert.Parsable
 import std.collection.{ArrayList, HashMap}
 
 public class Arg {
-    var _group = Option<String>.None
+    var _group = "Options"
     var _help = Option<String>.None
     var _short = Option<Rune>.None
     var value = Option<ArrayList<String>>.None
@@ -23,7 +23,7 @@ public class Arg {
     }
 
     public func group(group: String): This {
-        this._group = Some(group)
+        this._group = group
 
         this
     }
@@ -75,7 +75,8 @@ public enum ArgAction {
     | SetTrue
     | SetFalse
     | Append
-    | Terminate(() -> Unit)
+    // Bug, 有问题, 暂时无法使用
+    // | Terminate(() -> Unit)
     | ...
 }
 

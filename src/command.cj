@@ -2,8 +2,10 @@ package cli
 
 import std.collection.{HashMap, ArrayList}
 
+// Note, 该变量是为了help方面使用
+
 public class Command {
-    var _group = Option<String>.None
+    var _group = "Commands"
     var _about = Option<String>.None
     var _usage = Option<String>.None
     var _help = Option<String>.None
@@ -13,10 +15,9 @@ public class Command {
     var setValueArgs = Option<ArrayList<String>>.None
     // Note: i64方便output转换为空格数量
     var _ident = 2i64
-    var _helpIdent = 8i64
-    let args = HashMap<String, Arg>()
-    // Hack: 用在output方面，等之后管道符改版可换成更好的实现
-    let output = StringBuilder()
+    var _helpIdent = 6i64
+    // Hack, 当前版本使用Terminate(func)编译器报错, 暂时通过input开洞实现
+    let args = HashMap<String, Arg>([("help", Arg("help"))])
 
     public Command(let name: String) {}
 
@@ -43,8 +44,8 @@ public class Command {
 
     // 异常: IllegalArgumentException
     public func subcommand(subcommand: Command): This {
-        match (this.subcommands?.get(subcommand.name)) {
-            case Some(_) => throw IllegalArgumentException("重复定义: ${subcommand.name}")
+        match ((this.subcommands?.get(subcommand.name)).flatten()) {
+            case Some(t) => throw IllegalArgumentException("重复定义: ${subcommand.name}")
             case None =>
                 this.subcommands = this.subcommands.getOrDefault {HashMap()}
                 this.subcommands?.add(subcommand.name, subcommand)
@@ -72,7 +73,7 @@ public class Command {
     }
 
     public func group(group: String): This {
-        this._group = Some(group)
+        this._group = group
 
         this
     }
