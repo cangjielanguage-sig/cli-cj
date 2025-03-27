@@ -6,13 +6,13 @@ import std.collection.{HashMap, ArrayList}
 
 public class Command {
     var _group = "Commands"
-    var _about = Option<String>.None
-    var _usage = Option<String>.None
-    var _help = Option<String>.None
-    var _action = Option<(ArgMatch) -> Unit>.None
-    var subcommands = Option<HashMap<String, Command>>.None
-    var requireArgs = Option<ArrayList<String>>.None
-    var setValueArgs = Option<ArrayList<String>>.None
+    var _about = None<String>
+    var _usage = None<String>
+    var _help = None<String>
+    var _action = None<(ArgMatch) -> Unit>
+    var subcommands = HashMap<String, Command>()
+    var requireArgs = ArrayList<String>()
+    var setValueArgs = ArrayList<String>()
     // Note: i64方便output转换为空格数量
     var _ident = 2i64
     var _helpIdent = 6i64
@@ -29,13 +29,11 @@ public class Command {
                 this.args.add(arg.name, arg)
 
                 if (arg._isRequire) {
-                    this.requireArgs = this.requireArgs.getOrDefault {ArrayList()}
-                    this.requireArgs?.add(arg.name)
+                    this.requireArgs.add(arg.name)
                 }
 
-                if (arg.value.isSome()) {
-                    this.setValueArgs = this.setValueArgs.getOrDefault {ArrayList()}
-                    this.setValueArgs?.add(arg.name)
+                if (!arg.value.isEmpty()) {
+                    this.setValueArgs.add(arg.name)
                 }
         }
 
@@ -44,11 +42,9 @@ public class Command {
 
     // 异常: IllegalArgumentException
     public func subcommand(subcommand: Command): This {
-        match ((this.subcommands?.get(subcommand.name)).flatten()) {
+        match (this.subcommands.get(subcommand.name)) {
             case Some(t) => throw IllegalArgumentException("重复定义: ${subcommand.name}")
-            case None =>
-                this.subcommands = this.subcommands.getOrDefault {HashMap()}
-                this.subcommands?.add(subcommand.name, subcommand)
+            case None => this.subcommands.add(subcommand.name, subcommand)
         }
 
         this

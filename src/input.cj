@@ -58,7 +58,7 @@ func inputArgsAnalyze(command: Command, argsParser: ArgsParser) {
 }
 
 func targetCommandMatch(command: Command, userCommands: Array<InputArgs>): (Command, Array<InputArgs>) {
-    match ((command.subcommands?.get(userCommands[0].name)).flatten()) {
+    match (command.subcommands.get(userCommands[0].name)) {
         case None => (command, userCommands.toArray())
         case Some(t) => targetCommandMatch(t, userCommands[1..])
     }
@@ -70,9 +70,9 @@ func getArgs(command: Command, _args: HashMap<String, ArrayList<InputArgs>>, pos
 
     argActionCheck(command, fullArgs)
 
-    if (let Some(t) <- command.requireArgs) {
-        if (!fullArgs.keys().contains(all: t)) {
-            throw IllegalArgumentException("没有输入必要参数, 请参考必要参数表: ${t}")
+    if (!command.requireArgs.isEmpty()) {
+        if (!fullArgs.keys().contains(all: command.requireArgs)) {
+            throw IllegalArgumentException("没有输入必要参数, 请参考必要参数表: ${command.requireArgs}")
         }
     }
 
@@ -194,10 +194,10 @@ func commandExec(command: Command, _args: HashMap<String, ArrayList<InputArgs>>)
         args.add(name, value.toArray().map {i: InputArgs => i.name})
     }
 
-    if (let Some(t) <- command.setValueArgs) {
-        for (v in t) {
+    if (!command.setValueArgs.isEmpty()) {
+        for (v in command.setValueArgs) {
             args.add(v,
-                (command.args.get(v)?.value?.toArray().concat(args.get(v).getOrDefault {Array<String>()})).getOrThrow())
+                (command.args.get(v)?.value.toArray().concat(args.get(v).getOrDefault {Array<String>()})).getOrThrow())
         }
     }
 

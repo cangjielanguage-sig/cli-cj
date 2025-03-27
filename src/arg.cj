@@ -5,9 +5,9 @@ import std.collection.{ArrayList, HashMap}
 
 public class Arg {
     var _group = "Options"
-    var _help = Option<String>.None
-    var _short = Option<Rune>.None
-    var value = Option<ArrayList<String>>.None
+    var _help = None<String>
+    var _short = None<Rune>
+    var value = ArrayList<String>()
     var _action = ArgAction.Set
     var _isRequire = false
 
@@ -29,18 +29,16 @@ public class Arg {
     }
 
     public func defaultValue<T>(value: T): This where T <: ToString {
-        this.value = Some(ArrayList([value.toString()]))
+        this.value.add(value.toString())
 
         this
     }
 
+    // Hack, 等以后支持泛型重载后更换
     public func defaultValue<T>(value: Iterable<T>): This where T <: ToString {
-        let tmp = ArrayList<String>()
         for (_value in value) {
-            tmp.add(_value.toString())
+            this.value.add(_value.toString())
         }
-
-        this.value = Some(tmp)
 
         this
     }
@@ -59,8 +57,8 @@ public class Arg {
 
     public func action(action: ArgAction): This {
         match (action) {
-            case ArgAction.SetTrue => this.value = Some(ArrayList(["false"]))
-            case ArgAction.SetFalse => this.value = Some(ArrayList(["true"]))
+            case ArgAction.SetTrue => this.value.add("false")
+            case ArgAction.SetFalse => this.value.add("true")
             case _ => ()
         }
 

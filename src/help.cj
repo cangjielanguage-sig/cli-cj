@@ -29,13 +29,14 @@ func getCommandUsage(command: Command, helpPrinter: ArrayList<String>) {
     }
 }
 
+// todo, 子命令和参数的输出需要更好的格式化方式重写
 func getCommandSubcommands(command: Command, helpPrinter: ArrayList<String>) {
-    if (let Some(t) <- command.subcommands) {
+    if (!command.subcommands.isEmpty()) {
         let data = StringBuilder()
         var maxCommandNameLength = 0
         let groups = HashMap<String, ArrayList<Command>>()
 
-        for ((_, i) in t) {
+        for ((_, i) in command.subcommands) {
             if (i.name.size > maxCommandNameLength) {
                 maxCommandNameLength = i.name.size
             }
