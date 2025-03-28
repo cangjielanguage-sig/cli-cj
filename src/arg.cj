@@ -132,4 +132,23 @@ public struct ArgMatch {
             case None => false
         }
     }
+
+    // Hack, 以下函数都是为了规避不能给String扩展Parsable的问题
+    // 异常: NoneValueException
+    public func getString(name: String): String {
+        (this.args.get(name)?.last).flatten().getOrThrow()
+    }
+
+    public func tryGetString(name: String): Option<String> {
+        (this.args.get(name)?.last).flatten()
+    }
+
+    // 异常: NoneValueException
+    public func getStringArray(name: String): Array<String> {
+        this.args.get(name).getOrThrow()
+    }
+
+    public func tryGetStringArray(name: String): Option<Array<String>> {
+        this.args.get(name)
+    }
 }
