@@ -6,14 +6,17 @@ import std.env.getCommandLine
 import std.env.exit
 
 func inputMatch(command: Command) {
-    let argsParser = inputArsParser()
+    // Note: 0是命令名
+    let inputArgs = getCommandLine()[1..]
+
+    let argsParser = inputArsParser(inputArgs)
     let (targetCommand, args) = inputArgsAnalyze(command, argsParser)
     commandExec(targetCommand, args)
 }
 
-func inputArsParser(): ArgsParser {
-    // Note: 0是命令名
-    let inputArgs = getCommandLine()[1..].iterator().enumerate()
+func inputArsParser(_inputArgs: Array<String>): ArgsParser {
+    let inputArgs = _inputArgs.iterator().enumerate()
+
     let subcommands = ArrayList<InputArgs>()
     let positionalArgs = ArrayList<InputArgs>()
     let args = HashMap<String, ArrayList<InputArgs>>()
@@ -120,7 +123,7 @@ func argActionCheck(command: Command, arg: HashMap<String, ArrayList<InputArgs>>
     for ((name, value) in arg) {
         // Hack, 等编译器问题修复后, 更改实现方法
         if (name == "help") {
-            helpPrint(command)
+            helpPrint(command) |> println
             exit(0)
         }
 

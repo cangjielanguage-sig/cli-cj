@@ -14,7 +14,7 @@ func helpPrint(command: Command) {
         i: StringBuilder, t: String =>
         i.append(t + "\n\n")
         i
-    }(helpPrinter) |> print
+    }(helpPrinter)
 }
 
 func getCommandAbout(command: Command, helpPrinter: ArrayList<String>) {
