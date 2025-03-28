@@ -7,9 +7,9 @@ public class Arg {
     var _group = "Options"
     var _help = None<String>
     var _short = None<Rune>
-    var value = ArrayList<String>()
     var _action = ArgAction.Set
     var _isRequire = false
+    let value = ArrayList<String>()
 
     /* ID同时作为长参数, 长参数默认启用
        默认参数调用行为: Set */

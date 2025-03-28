@@ -10,14 +10,14 @@ public class Command {
     var _usage = None<String>
     var _help = None<String>
     var _action = None<(ArgMatch) -> Unit>
-    var subcommands = HashMap<String, Command>()
-    var requireArgs = ArrayList<String>()
-    var setValueArgs = ArrayList<String>()
     // Note: i64方便output转换为空格数量
     var _ident = 2i64
     var _helpIdent = 6i64
     // Hack, 当前版本使用Terminate(func)编译器报错, 暂时通过input开洞实现
     let args = HashMap<String, Arg>([("help", Arg("help").help("打印帮助信息"))])
+    let subcommands = HashMap<String, Command>()
+    let requireArgs = ArrayList<String>()
+    let setValueArgs = ArrayList<String>()
 
     public Command(let name: String) {}
 
