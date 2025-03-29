@@ -9,12 +9,12 @@ func inputMatch(command: Command) {
     // Note: 0是命令名
     let inputArgs = getCommandLine()[1..]
 
-    let argsParser = inputArsParser(inputArgs)
+    let argsParser = inputArgsParser(inputArgs)
     let (targetCommand, args) = inputArgsAnalyze(command, argsParser)
     commandExec(targetCommand, args)
 }
 
-func inputArsParser(_inputArgs: Array<String>): ArgsParser {
+func inputArgsParser(_inputArgs: Array<String>): ArgsParser {
     let inputArgs = _inputArgs.iterator().enumerate()
 
     let subcommands = ArrayList<InputArgs>()
