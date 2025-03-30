@@ -207,11 +207,23 @@ func commandExec(command: Command, _args: HashMap<String, ArrayList<InputArgs>>)
     command._action.getOrThrow {NoneValueException("${command.name} 参数没有设置对应行为")}(ArgMatch(args))
 }
 
-struct ArgsParser {
+struct ArgsParser <: ToString {
     ArgsParser(let subcommands: Array<InputArgs>, let positionalArgs: Array<InputArgs>,
         let args: HashMap<String, ArrayList<InputArgs>>) {}
+
+    public func toString(): String {
+        "ArgsParser{subcommands=${subcommands}, positionalArgs=${positionalArgs}, args=${args}}"
+    }
 }
 
-struct InputArgs {
+struct InputArgs <: ToString & Equatable<InputArgs> {
     InputArgs(let name: String, let index: Int64) {}
+
+    public func toString(): String {
+        "InputArgs{name=${name}, index=${index}}"
+    }
+
+    public operator func ==(that: InputArgs): Bool {
+        name == that.name && index == that.index
+    }
 }
