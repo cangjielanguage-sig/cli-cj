@@ -14,35 +14,49 @@ func inputMatch(command: Command) {
     commandExec(targetCommand, args)
 }
 
-func inputArgsParser(_inputArgs: Array<String>): ArgsParser {
-    let inputArgs = _inputArgs.iterator().enumerate()
-
+func inputArgsParser(inputArgs: Array<String>): ArgsParser {
     let subcommands = ArrayList<InputArgs>()
     let positionalArgs = ArrayList<InputArgs>()
     let args = HashMap<String, ArrayList<InputArgs>>()
     var isArgs = false
+    var i = 0
 
-    while (let Some((i, v)) <- inputArgs.next()) {
-        if (v.contains("-")) {
+    while (i < inputArgs.size) { // cjlint-ignore !G.FUN.01
+        let value = inputArgs[i]
+
+        if (value.startsWith("-")) {
             isArgs = true
-
-            let v = v.trimStart([r'-'])
-            match (inputArgs.next()) {
-                case Some((next_i, next_v)) where !next_v.contains("-") => match (args.get(v)) {
-                    case Some(t) => t.add(InputArgs(next_v, next_i))
-                    case None => args.add(v, ArrayList([InputArgs(next_v, next_i)]))
+            
+            let flag = if (value.startsWith("--")) {
+                value[2..]
+            } else {
+                value[1..]
+            }
+            
+            // 检查下一个元素是否存在且不是flag
+            if (i + 1 < inputArgs.size && !inputArgs[i + 1].startsWith("-")) {
+                // 有参数值
+                let nextValue = inputArgs[i + 1]
+                match (args.get(flag)) {
+                    case Some(t) => t.add(InputArgs(nextValue, i + 1))
+                    case None => args.add(flag, ArrayList([InputArgs(nextValue, i + 1)]))
                 }
-                case _ => match (args.get(v)) {
+                i += 2  // 跳过已处理的参数值
+            } else {
+                // 没有参数值
+                match (args.get(flag)) {
                     case Some(t) => t.add(InputArgs("", i))
-                    case None => args.add(v, ArrayList([InputArgs("", i)]))
+                    case None => args.add(flag, ArrayList([InputArgs("", i)]))
                 }
+                i += 1
             }
         } else {
             if (!isArgs) {
-                subcommands.add(InputArgs(v, i))
+                subcommands.add(InputArgs(value, i))
             } else {
-                positionalArgs.add(InputArgs(v, i))
+                positionalArgs.add(InputArgs(value, i))
             }
+            i += 1
         }
     }
 
