@@ -3,13 +3,13 @@ protected package cli.test
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.collection.{ArrayList, HashMap}
-import cli.{inputArsParser, InputArgs}
+import cli.{inputArgsParser, InputArgs}
 
 @Test
 class InputArgsParserTest {
     @TestCase
     func testShortArgs(): Unit {
-        let parser = inputArsParser(["-a", "111", "-f", "324"])
+        let parser = inputArgsParser(["-a", "111", "-f", "324"])
 
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
@@ -21,7 +21,7 @@ class InputArgsParserTest {
 
     @TestCase
     func testLongArgs(): Unit {
-        let parser = inputArsParser(["--name", "11", "--flag", "324", "--size", "112345678"])
+        let parser = inputArgsParser(["--name", "11", "--flag", "324", "--size", "112345678"])
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
@@ -33,7 +33,7 @@ class InputArgsParserTest {
 
     @TestCase
     func testMultiShortArgs(): Unit {
-        let parser = inputArsParser(["-a", "11", "-b", "222", "-a", "22", "-b", "333", "-a", "444"])
+        let parser = inputArgsParser(["-a", "11", "-b", "222", "-a", "22", "-b", "333", "-a", "444"])
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
@@ -44,7 +44,7 @@ class InputArgsParserTest {
 
     @TestCase
     func testMultiLongArgs(): Unit {
-        let parser = inputArsParser(["--name", "11", "--flag", "324", "--size", "12345678", "--name", "44444", "--flag",
+        let parser = inputArgsParser(["--name", "11", "--flag", "324", "--size", "12345678", "--name", "44444", "--flag",
             "555"])
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
@@ -57,7 +57,7 @@ class InputArgsParserTest {
 
     @TestCase
     func testMixedArgs(): Unit {
-        let parser = inputArsParser(["-a", "111", "--name", "test", "-f", "324", "--size", "100", "-b", "222", "--flag", "true"])
+        let parser = inputArgsParser(["-a", "111", "--name", "test", "-f", "324", "--size", "100", "-b", "222", "--flag", "true"])
         
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
@@ -73,7 +73,7 @@ class InputArgsParserTest {
 
     @TestCase
     func testEmptyValueArgs(): Unit {
-        let parser = inputArsParser(["-a", "", "--empty", ""])
+        let parser = inputArgsParser(["-a", "", "--empty", ""])
         
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
@@ -85,7 +85,7 @@ class InputArgsParserTest {
 
     @TestCase
     func testSpecialCharacterValues(): Unit {
-        let parser = inputArsParser(["-s", "!@#$%^&*", "--path", "/usr/local/bin"])
+        let parser = inputArgsParser(["-s", "!@#$%^&*", "--path", "/usr/local/bin"])
         
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
@@ -97,7 +97,7 @@ class InputArgsParserTest {
 
     @TestCase
     func testNumberLikeArgs(): Unit {
-        let parser = inputArsParser(["-1", "value", "--2", "another"])
+        let parser = inputArgsParser(["-1", "value", "--2", "another"])
         
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
@@ -109,7 +109,7 @@ class InputArgsParserTest {
 
     @TestCase
     func testSingleHyphenArg(): Unit {
-        let parser = inputArsParser(["-", "standalone", "--", "double-hyphen"])
+        let parser = inputArgsParser(["-", "standalone", "--", "double-hyphen"])
         
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
@@ -121,7 +121,7 @@ class InputArgsParserTest {
 
     @TestCase
     func testBooleanLikeArgs(): Unit {
-        let parser = inputArsParser(["-t", "true", "-f", "false", "--yes", "1", "--no", "0"])
+        let parser = inputArgsParser(["-t", "true", "-f", "false", "--yes", "1", "--no", "0"])
         
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
@@ -135,7 +135,7 @@ class InputArgsParserTest {
 
     @TestCase
     func testMixedCaseArgs(): Unit {
-        let parser = inputArsParser(["-aBc", "lowerUPPER", "--CamelCase", "Value"])
+        let parser = inputArgsParser(["-aBc", "lowerUPPER", "--CamelCase", "Value"])
         
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
@@ -147,7 +147,7 @@ class InputArgsParserTest {
 
     @TestCase
     func testUnicodeArgs(): Unit {
-        let parser = inputArsParser(["-中文", "值", "--日本語", "値"])
+        let parser = inputArgsParser(["-中文", "值", "--日本語", "値"])
         
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
