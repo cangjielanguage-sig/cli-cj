@@ -7,6 +7,9 @@ import cli.{inputArgsParser, InputArgs}
 
 @Test
 class InputArgsParserTest {
+    // -----------------------------------------
+    // Test args
+    // -----------------------------------------
     @TestCase
     func testShortArgs(): Unit {
         let parser = inputArgsParser(["-a", "111", "-f", "324"])
@@ -157,4 +160,166 @@ class InputArgsParserTest {
         ]))
     }
 
+    // -----------------------------------------
+    // Test subcommands
+    // -----------------------------------------
+    @TestCase
+    func testSubcommandWithShortOptions(): Unit {
+        let parser = inputArgsParser(["build", "release", "-o", "output", "-v", "3"])
+        @Expect(parser.subcommands, [
+            InputArgs("build", 0),
+            InputArgs("release", 1)
+        ])
+        @Expect(parser.positionalArgs.size, 0)
+        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
+            ("o", ArrayList([InputArgs("output", 3)])),
+            ("v", ArrayList([InputArgs("3", 5)]))
+        ]))
+    }
+
+    @TestCase
+    func testSubcommandOnly(): Unit {
+        let parser = inputArgsParser(["start"])
+        @Expect(parser.subcommands, [
+            InputArgs("start", 0)
+        ])
+        @Expect(parser.positionalArgs.size, 0)
+        @Expect(parser.args.size, 0)
+    }
+
+    @TestCase
+    func testMultiLevelSubcommand(): Unit {
+        let parser = inputArgsParser(["git", "remote", "add", "origin", "--url", "git@example.com"])
+        @Expect(parser.subcommands, [
+            InputArgs("git", 0),
+            InputArgs("remote", 1),
+            InputArgs("add", 2),
+            InputArgs("origin", 3)
+        ])
+        @Expect(parser.positionalArgs.size, 0)
+        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
+            ("url", ArrayList([InputArgs("git@example.com", 5)]))
+        ]))
+    }
+
+    @TestCase
+    func testSubcommandWithMixedOptions(): Unit {
+        let parser = inputArgsParser(["docker", "run", "-it", "--rm", "--name", "myapp", "-p", "8080:80"])
+        @Expect(parser.subcommands, [
+            InputArgs("docker", 0),
+            InputArgs("run", 1)
+        ])
+        @Expect(parser.positionalArgs.size, 0)
+        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
+            ("it", ArrayList([InputArgs("", 2)])),  // 短选项无值
+            ("rm", ArrayList([InputArgs("", 3)])),  // 长选项无值
+            ("name", ArrayList([InputArgs("myapp", 5)])),
+            ("p", ArrayList([InputArgs("8080:80", 7)]))
+        ]))
+    }
+
+    @TestCase
+    func testSubcommandWithPositionalAfterOptions(): Unit {
+        let parser = inputArgsParser(["npm", "install", "--save-dev", "lodash", "express"])
+        @Expect(parser.subcommands, [
+            InputArgs("npm", 0),
+            InputArgs("install", 1)
+        ])
+        @Expect(parser.positionalArgs, [
+            InputArgs("express", 4)
+        ])
+        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
+            ("save-dev", ArrayList([InputArgs("lodash", 3)]))  // 长选项无值
+        ]))
+    }
+
+    @TestCase
+    func testComplexSubcommandScenario(): Unit {
+        let parser = inputArgsParser([
+            "kubectl", "apply", "-f", "deployment.yaml",
+            "--namespace", "production",
+            "extra-arg",
+            "--dry-run", "client"
+        ])
+        @Expect(parser.subcommands, [
+            InputArgs("kubectl", 0),
+            InputArgs("apply", 1)
+        ])
+        @Expect(parser.positionalArgs, [
+            InputArgs("extra-arg", 6)
+        ])
+        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
+            ("f", ArrayList([InputArgs("deployment.yaml", 3)])),
+            ("namespace", ArrayList([InputArgs("production", 5)])),
+            ("dry-run", ArrayList([InputArgs("client", 8)]))
+        ]))
+    }
+
+    // -----------------------------------------
+    // Test positional arguments
+    // -----------------------------------------
+    @TestCase
+    func testPositionalArgsAfterOption(): Unit {
+        let parser = inputArgsParser(["cmd", "--flag", "value", "pos1", "pos2"])
+        
+        @Expect(parser.subcommands, [
+            InputArgs("cmd", 0)
+        ])
+        @Expect(parser.positionalArgs, [
+            InputArgs("pos1", 3),
+            InputArgs("pos2", 4)
+        ])
+        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
+            ("flag", ArrayList([InputArgs("value", 2)]))
+        ]))
+    }
+
+    // 混合子命令、选项和位置参数
+    @TestCase
+    func testMixedCommandAndPositional(): Unit {
+        let parser = inputArgsParser(["git", "commit", "-m", "message", "file.txt", "--amend"])
+        
+        @Expect(parser.subcommands, [
+            InputArgs("git", 0),
+            InputArgs("commit", 1)
+        ])
+        @Expect(parser.positionalArgs, [
+            InputArgs("file.txt", 4)
+        ])
+        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
+            ("m", ArrayList([InputArgs("message", 3)])),
+            ("amend", ArrayList([InputArgs("", 5)])) // 无值选项
+        ]))
+    }
+
+    // 位置参数包含特殊字符
+    @TestCase
+    func testPositionalArgsWithSpecialChars(): Unit {
+        let parser = inputArgsParser(["process", "--name", "worker", "file@1.txt", "dir/subdir"])
+        
+        @Expect(parser.subcommands, [
+            InputArgs("process", 0)
+        ])
+        @Expect(parser.positionalArgs, [
+            InputArgs("file@1.txt", 3),
+            InputArgs("dir/subdir", 4)
+        ])
+        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
+            ("name", ArrayList([InputArgs("worker", 2)]))
+        ]))
+    }
+
+    // 边界测试：选项后无位置参数
+    @TestCase
+    func testNoPositionalAfterOptions(): Unit {
+        let parser = inputArgsParser(["init", "--force"])
+        
+        @Expect(parser.subcommands, [
+            InputArgs("init", 0)
+        ])
+        @Expect(parser.positionalArgs.size, 0)
+        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
+            ("force", ArrayList([InputArgs("", 1)])) // 无值选项
+        ]))
+    }
 }
