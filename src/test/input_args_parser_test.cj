@@ -3,7 +3,7 @@ protected package cli.test
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.collection.{ArrayList, HashMap}
-import cli.{inputArgsParser, InputArgs}
+import cli.{inputArgsParser, InputArg}
 
 @Test
 class InputArgsParserTest {
@@ -16,9 +16,9 @@ class InputArgsParserTest {
 
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
-            ("a", ArrayList([InputArgs("111", 1)])),
-            ("f", ArrayList([InputArgs("324", 3)]))
+        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
+            ("a", ArrayList([InputArg("111", 1)])),
+            ("f", ArrayList([InputArg("324", 3)]))
         ]))
     }
 
@@ -27,10 +27,10 @@ class InputArgsParserTest {
         let parser = inputArgsParser(["--name", "11", "--flag", "324", "--size", "112345678"])
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
-            ("name", ArrayList([InputArgs("11", 1)])),
-            ("flag", ArrayList([InputArgs("324", 3)])),
-            ("size", ArrayList([InputArgs("112345678", 5)]))
+        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
+            ("name", ArrayList([InputArg("11", 1)])),
+            ("flag", ArrayList([InputArg("324", 3)])),
+            ("size", ArrayList([InputArg("112345678", 5)]))
         ]))
     }
 
@@ -39,9 +39,9 @@ class InputArgsParserTest {
         let parser = inputArgsParser(["-a", "11", "-b", "222", "-a", "22", "-b", "333", "-a", "444"])
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
-            ("a", ArrayList([InputArgs("11", 1), InputArgs("22", 5), InputArgs("444", 9)])),
-            ("b", ArrayList([InputArgs("222", 3), InputArgs("333", 7)]))
+        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
+            ("a", ArrayList([InputArg("11", 1), InputArg("22", 5), InputArg("444", 9)])),
+            ("b", ArrayList([InputArg("222", 3), InputArg("333", 7)]))
         ]))
     }
 
@@ -51,10 +51,10 @@ class InputArgsParserTest {
             "555"])
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
-            ("name", ArrayList([InputArgs("11", 1), InputArgs("44444", 7)])),
-            ("flag", ArrayList([InputArgs("324", 3), InputArgs("555", 9)])),
-            ("size", ArrayList([InputArgs("12345678", 5)]))
+        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
+            ("name", ArrayList([InputArg("11", 1), InputArg("44444", 7)])),
+            ("flag", ArrayList([InputArg("324", 3), InputArg("555", 9)])),
+            ("size", ArrayList([InputArg("12345678", 5)]))
         ]))
     }
 
@@ -64,13 +64,13 @@ class InputArgsParserTest {
         
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
-            ("a", ArrayList([InputArgs("111", 1)])),
-            ("name", ArrayList([InputArgs("test", 3)])),
-            ("f", ArrayList([InputArgs("324", 5)])),
-            ("size", ArrayList([InputArgs("100", 7)])),
-            ("b", ArrayList([InputArgs("222", 9)])),
-            ("flag", ArrayList([InputArgs("true", 11)]))
+        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
+            ("a", ArrayList([InputArg("111", 1)])),
+            ("name", ArrayList([InputArg("test", 3)])),
+            ("f", ArrayList([InputArg("324", 5)])),
+            ("size", ArrayList([InputArg("100", 7)])),
+            ("b", ArrayList([InputArg("222", 9)])),
+            ("flag", ArrayList([InputArg("true", 11)]))
         ]))
     }
 
@@ -80,9 +80,9 @@ class InputArgsParserTest {
         
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
-            ("a", ArrayList([InputArgs("", 1)])),
-            ("empty", ArrayList([InputArgs("", 3)]))
+        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
+            ("a", ArrayList([InputArg("", 1)])),
+            ("empty", ArrayList([InputArg("", 3)]))
         ]))
     }
 
@@ -92,9 +92,9 @@ class InputArgsParserTest {
         
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
-            ("s", ArrayList([InputArgs("!@#$%^&*", 1)])),
-            ("path", ArrayList([InputArgs("/usr/local/bin", 3)]))
+        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
+            ("s", ArrayList([InputArg("!@#$%^&*", 1)])),
+            ("path", ArrayList([InputArg("/usr/local/bin", 3)]))
         ]))
     }
 
@@ -104,9 +104,9 @@ class InputArgsParserTest {
         
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
-            ("1", ArrayList([InputArgs("value", 1)])),
-            ("2", ArrayList([InputArgs("another", 3)]))
+        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
+            ("1", ArrayList([InputArg("value", 1)])),
+            ("2", ArrayList([InputArg("another", 3)]))
         ]))
     }
 
@@ -117,8 +117,8 @@ class InputArgsParserTest {
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         println(parser.args)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
-            ("", ArrayList([InputArgs("standalone", 1), InputArgs("double-hyphen", 3)]))
+        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
+            ("", ArrayList([InputArg("standalone", 1), InputArg("double-hyphen", 3)]))
         ]))
     }
 
@@ -128,11 +128,11 @@ class InputArgsParserTest {
         
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
-            ("t", ArrayList([InputArgs("true", 1)])),
-            ("f", ArrayList([InputArgs("false", 3)])),
-            ("yes", ArrayList([InputArgs("1", 5)])),
-            ("no", ArrayList([InputArgs("0", 7)]))
+        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
+            ("t", ArrayList([InputArg("true", 1)])),
+            ("f", ArrayList([InputArg("false", 3)])),
+            ("yes", ArrayList([InputArg("1", 5)])),
+            ("no", ArrayList([InputArg("0", 7)]))
         ]))
     }
 
@@ -142,9 +142,9 @@ class InputArgsParserTest {
         
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
-            ("aBc", ArrayList([InputArgs("lowerUPPER", 1)])),
-            ("CamelCase", ArrayList([InputArgs("Value", 3)]))
+        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
+            ("aBc", ArrayList([InputArg("lowerUPPER", 1)])),
+            ("CamelCase", ArrayList([InputArg("Value", 3)]))
         ]))
     }
 
@@ -154,9 +154,9 @@ class InputArgsParserTest {
         
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
-            ("中文", ArrayList([InputArgs("值", 1)])),
-            ("日本語", ArrayList([InputArgs("値", 3)]))
+        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
+            ("中文", ArrayList([InputArg("值", 1)])),
+            ("日本語", ArrayList([InputArg("値", 3)]))
         ]))
     }
 
@@ -167,13 +167,13 @@ class InputArgsParserTest {
     func testSubcommandWithShortOptions(): Unit {
         let parser = inputArgsParser(["build", "release", "-o", "output", "-v", "3"])
         @Expect(parser.subcommands, [
-            InputArgs("build", 0),
-            InputArgs("release", 1)
+            InputArg("build", 0),
+            InputArg("release", 1)
         ])
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
-            ("o", ArrayList([InputArgs("output", 3)])),
-            ("v", ArrayList([InputArgs("3", 5)]))
+        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
+            ("o", ArrayList([InputArg("output", 3)])),
+            ("v", ArrayList([InputArg("3", 5)]))
         ]))
     }
 
@@ -181,7 +181,7 @@ class InputArgsParserTest {
     func testSubcommandOnly(): Unit {
         let parser = inputArgsParser(["start"])
         @Expect(parser.subcommands, [
-            InputArgs("start", 0)
+            InputArg("start", 0)
         ])
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args.size, 0)
@@ -191,14 +191,14 @@ class InputArgsParserTest {
     func testMultiLevelSubcommand(): Unit {
         let parser = inputArgsParser(["git", "remote", "add", "origin", "--url", "git@example.com"])
         @Expect(parser.subcommands, [
-            InputArgs("git", 0),
-            InputArgs("remote", 1),
-            InputArgs("add", 2),
-            InputArgs("origin", 3)
+            InputArg("git", 0),
+            InputArg("remote", 1),
+            InputArg("add", 2),
+            InputArg("origin", 3)
         ])
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
-            ("url", ArrayList([InputArgs("git@example.com", 5)]))
+        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
+            ("url", ArrayList([InputArg("git@example.com", 5)]))
         ]))
     }
 
@@ -206,15 +206,15 @@ class InputArgsParserTest {
     func testSubcommandWithMixedOptions(): Unit {
         let parser = inputArgsParser(["docker", "run", "-it", "--rm", "--name", "myapp", "-p", "8080:80"])
         @Expect(parser.subcommands, [
-            InputArgs("docker", 0),
-            InputArgs("run", 1)
+            InputArg("docker", 0),
+            InputArg("run", 1)
         ])
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
-            ("it", ArrayList([InputArgs("", 2)])),  // 短选项无值
-            ("rm", ArrayList([InputArgs("", 3)])),  // 长选项无值
-            ("name", ArrayList([InputArgs("myapp", 5)])),
-            ("p", ArrayList([InputArgs("8080:80", 7)]))
+        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
+            ("it", ArrayList([InputArg("", 2)])),  // 短选项无值
+            ("rm", ArrayList([InputArg("", 3)])),  // 长选项无值
+            ("name", ArrayList([InputArg("myapp", 5)])),
+            ("p", ArrayList([InputArg("8080:80", 7)]))
         ]))
     }
 
@@ -222,14 +222,14 @@ class InputArgsParserTest {
     func testSubcommandWithPositionalAfterOptions(): Unit {
         let parser = inputArgsParser(["npm", "install", "--save-dev", "lodash", "express"])
         @Expect(parser.subcommands, [
-            InputArgs("npm", 0),
-            InputArgs("install", 1)
+            InputArg("npm", 0),
+            InputArg("install", 1)
         ])
         @Expect(parser.positionalArgs, [
-            InputArgs("express", 4)
+            InputArg("express", 4)
         ])
-        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
-            ("save-dev", ArrayList([InputArgs("lodash", 3)]))  // 长选项无值
+        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
+            ("save-dev", ArrayList([InputArg("lodash", 3)]))  // 长选项无值
         ]))
     }
 
@@ -242,16 +242,16 @@ class InputArgsParserTest {
             "--dry-run", "client"
         ])
         @Expect(parser.subcommands, [
-            InputArgs("kubectl", 0),
-            InputArgs("apply", 1)
+            InputArg("kubectl", 0),
+            InputArg("apply", 1)
         ])
         @Expect(parser.positionalArgs, [
-            InputArgs("extra-arg", 6)
+            InputArg("extra-arg", 6)
         ])
-        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
-            ("f", ArrayList([InputArgs("deployment.yaml", 3)])),
-            ("namespace", ArrayList([InputArgs("production", 5)])),
-            ("dry-run", ArrayList([InputArgs("client", 8)]))
+        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
+            ("f", ArrayList([InputArg("deployment.yaml", 3)])),
+            ("namespace", ArrayList([InputArg("production", 5)])),
+            ("dry-run", ArrayList([InputArg("client", 8)]))
         ]))
     }
 
@@ -263,14 +263,14 @@ class InputArgsParserTest {
         let parser = inputArgsParser(["cmd", "--flag", "value", "pos1", "pos2"])
         
         @Expect(parser.subcommands, [
-            InputArgs("cmd", 0)
+            InputArg("cmd", 0)
         ])
         @Expect(parser.positionalArgs, [
-            InputArgs("pos1", 3),
-            InputArgs("pos2", 4)
+            InputArg("pos1", 3),
+            InputArg("pos2", 4)
         ])
-        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
-            ("flag", ArrayList([InputArgs("value", 2)]))
+        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
+            ("flag", ArrayList([InputArg("value", 2)]))
         ]))
     }
 
@@ -280,15 +280,15 @@ class InputArgsParserTest {
         let parser = inputArgsParser(["git", "commit", "-m", "message", "file.txt", "--amend"])
         
         @Expect(parser.subcommands, [
-            InputArgs("git", 0),
-            InputArgs("commit", 1)
+            InputArg("git", 0),
+            InputArg("commit", 1)
         ])
         @Expect(parser.positionalArgs, [
-            InputArgs("file.txt", 4)
+            InputArg("file.txt", 4)
         ])
-        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
-            ("m", ArrayList([InputArgs("message", 3)])),
-            ("amend", ArrayList([InputArgs("", 5)])) // 无值选项
+        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
+            ("m", ArrayList([InputArg("message", 3)])),
+            ("amend", ArrayList([InputArg("", 5)])) // 无值选项
         ]))
     }
 
@@ -298,14 +298,14 @@ class InputArgsParserTest {
         let parser = inputArgsParser(["process", "--name", "worker", "file@1.txt", "dir/subdir"])
         
         @Expect(parser.subcommands, [
-            InputArgs("process", 0)
+            InputArg("process", 0)
         ])
         @Expect(parser.positionalArgs, [
-            InputArgs("file@1.txt", 3),
-            InputArgs("dir/subdir", 4)
+            InputArg("file@1.txt", 3),
+            InputArg("dir/subdir", 4)
         ])
-        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
-            ("name", ArrayList([InputArgs("worker", 2)]))
+        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
+            ("name", ArrayList([InputArg("worker", 2)]))
         ]))
     }
 
@@ -315,11 +315,11 @@ class InputArgsParserTest {
         let parser = inputArgsParser(["init", "--force"])
         
         @Expect(parser.subcommands, [
-            InputArgs("init", 0)
+            InputArg("init", 0)
         ])
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArgs>>([
-            ("force", ArrayList([InputArgs("", 1)])) // 无值选项
+        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
+            ("force", ArrayList([InputArg("", 1)])) // 无值选项
         ]))
     }
 }
