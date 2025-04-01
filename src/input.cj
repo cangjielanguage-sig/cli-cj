@@ -16,7 +16,7 @@ func inputMatch(command: Command) {
 func inputArgsParser(inputArgs: Array<String>): ArgsParser {
     let subcommands = ArrayList<InputArg>()
     let positionalArgs = ArrayList<InputArg>()
-    let args = HashMap<String, ArrayList<InputArg>>()
+    let args = HashMap<String, ArrayList<Option<InputArg>>>()
     var isArgs = false
     var i = 0
 
@@ -29,7 +29,16 @@ func inputArgsParser(inputArgs: Array<String>): ArgsParser {
             let flag = if (value.startsWith("--")) {
                 value[2..]
             } else {
-                value[1..]
+                let shortRunes = value.toRuneArray()[1..]
+                let shortCount = shortRunes.size
+                for (j in 0..shortCount - 1) {
+                    let str = shortRunes[j].toString()
+                    match (args.get(str)) {
+                        case None => args.add(str, ArrayList([None<InputArg>]))
+                        case Some(v) => v.add(None)
+                    }
+                }
+                shortRunes.last?.toString() ?? ""
             }
 
             // 检查下一个元素是否存在且不是flag
@@ -38,14 +47,14 @@ func inputArgsParser(inputArgs: Array<String>): ArgsParser {
                 let nextValue = inputArgs[i + 1]
                 match (args.get(flag)) {
                     case Some(t) => t.add(InputArg(nextValue, i + 1))
-                    case None => args.add(flag, ArrayList([InputArg(nextValue, i + 1)]))
+                    case None => args.add(flag, ArrayList([Some(InputArg(nextValue, i + 1))]))
                 }
                 i += 2 // 跳过已处理的参数值
             } else {
                 // 没有参数值
                 match (args.get(flag)) {
-                    case Some(t) => t.add(InputArg("", i))
-                    case None => args.add(flag, ArrayList([InputArg("", i)]))
+                    case None => args.add(flag, ArrayList([None<InputArg>]))
+                    case Some(v) => v.add(None)
                 }
                 i += 1
             }
@@ -68,23 +77,27 @@ func inputArgsAnalyze(command: Command, argsParser: ArgsParser) {
         case false => targetCommandMatch(command, argsParser.subcommands)
     }
 
-    let args = getArgs(targetCommand, argsParser.args, positionalArgs)
+    let args = getArgs(targetCommand, argsParser.args, positionalArgs.concat(argsParser.positionalArgs))
 
     (targetCommand, args)
 }
 
 func targetCommandMatch(command: Command, userCommands: Array<InputArg>): (Command, Array<InputArg>) {
-    match (command.subcommands.get(userCommands[0].name)) {
-        case None => (command, userCommands.toArray())
-        case Some(t) => targetCommandMatch(t, userCommands[1..])
+    if (userCommands.size > 0) {
+        match (command.subcommands.get(userCommands[0].name)) {
+            case None => (command, userCommands.toArray())
+            case Some(t) => targetCommandMatch(t, userCommands[1..])
+        }
+    } else {
+        (command, userCommands)
     }
 }
 
 // 异常: IllegalArgumentException
-func getArgs(command: Command, _args: HashMap<String, ArrayList<InputArg>>, positionalArgs: Array<InputArg>) {
+func getArgs(command: Command, _args: HashMap<String, ArrayList<Option<InputArg>>>, positionalArgs: Array<InputArg>) {
     let fullArgs = argLongShortCombine(command, _args)
 
-    argActionCheck(command, fullArgs)
+    let checkedArgs = argActionCheck(command, fullArgs)
 
     if (!command.requireArgs.isEmpty()) {
         if (!fullArgs.keys().contains(all: command.requireArgs)) {
@@ -92,35 +105,32 @@ func getArgs(command: Command, _args: HashMap<String, ArrayList<InputArg>>, posi
         }
     }
 
-    let args = setPositionalArgs(command, fullArgs, positionalArgs)
+    let args = setPositionalArgs(command, checkedArgs, positionalArgs)
 
     args
 }
 
 // 异常: IllegalArgumentException
-func argLongShortCombine(command: Command, _args: HashMap<String, ArrayList<InputArg>>): HashMap<String, ArrayList<InputArg>> {
-    let args = HashMap<String, ArrayList<InputArg>>()
+func argLongShortCombine(command: Command, _args: HashMap<String, ArrayList<Option<InputArg>>>): HashMap<String, ArrayList<Option<InputArg>>> {
+    let args = HashMap<String, ArrayList<Option<InputArg>>>()
 
     for (v in command.args.values()) {
-        let longNameArgs = match (_args.get(v.name)) {
-            case Some(t) =>
-                _args.remove(v.name)
-                t.toArray()
-            case None => Array<InputArg>()
-        }
-        let shortNameArgs = match (v._short) {
-            case Some(short) => match (_args.get(short.toString())) {
-                case Some(t) =>
-                    _args.remove(short.toString())
-                    t.toArray()
-                case None => Array<InputArg>()
-            }
-            case None => Array<InputArg>()
+        let longNameArgs = _args.remove(v.name)
+
+        // 短选项已定义才从_args里面找
+        let shortNameArgs = if (let Some(s) <- v._short) {
+            _args.remove(s.toString())
+        } else {
+            None<ArrayList<Option<InputArg>>>
         }
 
-        let fullArgs = longNameArgs.concat(shortNameArgs) |> collectArrayList
-        if (!fullArgs.isEmpty()) {
-            args.add(v.name, fullArgs)
+        match ((longNameArgs, shortNameArgs)) {
+            case (None, None) => () // 长短选项都不存在
+            case (Some(long), None) => args.add(v.name, long) // 只存在长选项
+            case (None, Some(short)) => args.add(v.name, short) // 只存在短选项
+            case (Some(long), Some(short)) => // 同时存在
+                args.add(v.name, long)
+                args[v.name].add(all: short)
         }
     }
 
@@ -131,8 +141,10 @@ func argLongShortCombine(command: Command, _args: HashMap<String, ArrayList<Inpu
     args
 }
 
+// 因为这一步就把SetTrue和SetFalse处理完了，所以Option<InputArg>就没有存在的必要了
 // 异常: ArgumentParseException
-func argActionCheck(command: Command, arg: HashMap<String, ArrayList<InputArg>>) {
+func argActionCheck(command: Command, arg: HashMap<String, ArrayList<Option<InputArg>>>): HashMap<String, ArrayList<InputArg>> {
+    let resultArgs = HashMap<String, ArrayList<InputArg>>()
     for ((name, value) in arg) {
         // Hack, 等编译器问题修复后, 更改实现方法
         if (name == "help") {
@@ -143,15 +155,16 @@ func argActionCheck(command: Command, arg: HashMap<String, ArrayList<InputArg>>)
         // Note: 因为在上个阶段已经验证过参数是否存在，实际上该函数一定进入
         if (let Some(t) <- command.args.get(name)) {
             match (t._action) {
+                // SetTrue SetFalse 需要全为无参数
                 case ArgAction.SetTrue | ArgAction.SetFalse =>
-                    if (!all {i: InputArg => i.name.isEmpty()}(value)) {
-                        throw ArgumentParseException("${name} 参数不需要数值")
+                    if (value.iterator().filterMap{i => i}.count() != 0) { 
+                        throw ArgumentParseException("${name} 参数不需要数值: " + (value.iterator().filterMap{i => i} |> collectArray).toString())
                     }
 
                     if (let ArgAction.SetTrue <- t._action) {
-                        arg.add(name, ArrayList(Array<InputArg>(value.size, repeat: InputArg("true", 0))))
+                        resultArgs.add(name, ArrayList(Array<InputArg>(value.size, repeat: InputArg("true", 0))))
                     } else {
-                        arg.add(name, ArrayList(Array<InputArg>(value.size, repeat: InputArg("false", 0))))
+                        resultArgs.add(name, ArrayList(Array<InputArg>(value.size, repeat: InputArg("false", 0))))
                     }
                 // Bug, 编译器无法通过, 暂时禁用
                 // case ArgAction.Terminate(f) =>
@@ -161,13 +174,21 @@ func argActionCheck(command: Command, arg: HashMap<String, ArrayList<InputArg>>)
 
                 //     f()
                 //     exit(0)
-                case _ => ()
+
+                // 其他类型的参数需要全部有数值
+                case _ => 
+                    if (value.iterator().filterMap{i => i}.count() != value.size) {
+                        let errMsg = "${name} 参数需要数值"
+                        throw ArgumentParseException(errMsg)
+                    }
+                    resultArgs.add(name, value.iterator().filterMap{i => i} |> collectArrayList)
             }
         }
     }
+    resultArgs
 }
 
-func setPositionalArgs(command: Command, args: HashMap<String, ArrayList<InputArg>>, positionalArgs: Array<InputArg>) {
+func setPositionalArgs(command: Command, args: HashMap<String, ArrayList<InputArg>>, positionalArgs: Array<InputArg>): HashMap<String, ArrayList<InputArg>> {
     let argNames = command
         .args
         .values()
@@ -222,7 +243,7 @@ func commandExec(command: Command, _args: HashMap<String, ArrayList<InputArg>>) 
 
 struct ArgsParser {
     ArgsParser(let subcommands: Array<InputArg>, let positionalArgs: Array<InputArg>,
-        let args: HashMap<String, ArrayList<InputArg>>) {}
+        let args: HashMap<String, ArrayList<Option<InputArg>>>) {}
 }
 
 struct InputArg <: ToString & Equatable<InputArg> {

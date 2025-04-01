@@ -16,9 +16,9 @@ class InputArgsParserTest {
 
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("a", ArrayList([InputArg("111", 1)])),
-            ("f", ArrayList([InputArg("324", 3)]))
+        @Expect(parser.args, HashMap([
+            ("a", ArrayList<Option<InputArg>>([InputArg("111", 1)])),
+            ("f", ArrayList<Option<InputArg>>([InputArg("324", 3)]))
         ]))
     }
 
@@ -27,21 +27,22 @@ class InputArgsParserTest {
         let parser = inputArgsParser(["--name", "11", "--flag", "324", "--size", "112345678"])
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("name", ArrayList([InputArg("11", 1)])),
-            ("flag", ArrayList([InputArg("324", 3)])),
-            ("size", ArrayList([InputArg("112345678", 5)]))
+        @Expect(parser.args, HashMap([
+            ("name", ArrayList<Option<InputArg>>([InputArg("11", 1)])),
+            ("flag", ArrayList<Option<InputArg>>([InputArg("324", 3)])),
+            ("size", ArrayList<Option<InputArg>>([InputArg("112345678", 5)]))
         ]))
     }
 
     @TestCase
     func testMultiShortArgs(): Unit {
-        let parser = inputArgsParser(["-a", "11", "-b", "222", "-a", "22", "-b", "333", "-a", "444"])
+        let parser = inputArgsParser(["-a", "11", "-b", "222", "-c", "-a", "22", "-b", "333", "-a", "444", "-c"])
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("a", ArrayList([InputArg("11", 1), InputArg("22", 5), InputArg("444", 9)])),
-            ("b", ArrayList([InputArg("222", 3), InputArg("333", 7)]))
+        @Expect(parser.args, HashMap([
+            ("a", ArrayList<Option<InputArg>>([InputArg("11", 1), InputArg("22", 6), InputArg("444", 10)])),
+            ("b", ArrayList<Option<InputArg>>([InputArg("222", 3), InputArg("333", 8)])),
+            ("c", ArrayList<Option<InputArg>>([None, None]))
         ]))
     }
 
@@ -51,26 +52,27 @@ class InputArgsParserTest {
             "555"])
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("name", ArrayList([InputArg("11", 1), InputArg("44444", 7)])),
-            ("flag", ArrayList([InputArg("324", 3), InputArg("555", 9)])),
-            ("size", ArrayList([InputArg("12345678", 5)]))
+        @Expect(parser.args, HashMap([
+            ("name", ArrayList<Option<InputArg>>([InputArg("11", 1), InputArg("44444", 7)])),
+            ("flag", ArrayList<Option<InputArg>>([InputArg("324", 3), InputArg("555", 9)])),
+            ("size", ArrayList<Option<InputArg>>([InputArg("12345678", 5)]))
         ]))
     }
 
     @TestCase
     func testMixedArgs(): Unit {
-        let parser = inputArgsParser(["-a", "111", "--name", "test", "-f", "324", "--size", "100", "-b", "222", "--flag", "true"])
+        let parser = inputArgsParser(["-a", "111", "--name", "test", "-f", "324", "--size", "100", "-b", "222", "-c", "--flag", "true"])
         
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("a", ArrayList([InputArg("111", 1)])),
-            ("name", ArrayList([InputArg("test", 3)])),
-            ("f", ArrayList([InputArg("324", 5)])),
-            ("size", ArrayList([InputArg("100", 7)])),
-            ("b", ArrayList([InputArg("222", 9)])),
-            ("flag", ArrayList([InputArg("true", 11)]))
+        @Expect(parser.args, HashMap([
+            ("a", ArrayList<Option<InputArg>>([InputArg("111", 1)])),
+            ("name", ArrayList<Option<InputArg>>([InputArg("test", 3)])),
+            ("f", ArrayList<Option<InputArg>>([InputArg("324", 5)])),
+            ("size", ArrayList<Option<InputArg>>([InputArg("100", 7)])),
+            ("b", ArrayList<Option<InputArg>>([InputArg("222", 9)])),
+            ("flag", ArrayList<Option<InputArg>>([InputArg("true", 12)])),
+            ("c", ArrayList<Option<InputArg>>([None]))
         ]))
     }
 
@@ -80,9 +82,9 @@ class InputArgsParserTest {
         
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("a", ArrayList([InputArg("", 1)])),
-            ("empty", ArrayList([InputArg("", 3)]))
+        @Expect(parser.args, HashMap([
+            ("a", ArrayList<Option<InputArg>>([InputArg("", 1)])),
+            ("empty", ArrayList<Option<InputArg>>([InputArg("", 3)]))
         ]))
     }
 
@@ -92,9 +94,9 @@ class InputArgsParserTest {
         
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("s", ArrayList([InputArg("!@#$%^&*", 1)])),
-            ("path", ArrayList([InputArg("/usr/local/bin", 3)]))
+        @Expect(parser.args, HashMap([
+            ("s", ArrayList<Option<InputArg>>([InputArg("!@#$%^&*", 1)])),
+            ("path", ArrayList<Option<InputArg>>([InputArg("/usr/local/bin", 3)]))
         ]))
     }
 
@@ -104,9 +106,9 @@ class InputArgsParserTest {
         
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("1", ArrayList([InputArg("value", 1)])),
-            ("2", ArrayList([InputArg("another", 3)]))
+        @Expect(parser.args, HashMap([
+            ("1", ArrayList<Option<InputArg>>([InputArg("value", 1)])),
+            ("2", ArrayList<Option<InputArg>>([InputArg("another", 3)]))
         ]))
     }
 
@@ -117,8 +119,8 @@ class InputArgsParserTest {
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         println(parser.args)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("", ArrayList([InputArg("standalone", 1), InputArg("double-hyphen", 3)]))
+        @Expect(parser.args, HashMap([
+            ("", ArrayList<Option<InputArg>>([InputArg("standalone", 1), InputArg("double-hyphen", 3)]))
         ]))
     }
 
@@ -128,11 +130,11 @@ class InputArgsParserTest {
         
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("t", ArrayList([InputArg("true", 1)])),
-            ("f", ArrayList([InputArg("false", 3)])),
-            ("yes", ArrayList([InputArg("1", 5)])),
-            ("no", ArrayList([InputArg("0", 7)]))
+        @Expect(parser.args, HashMap([
+            ("t", ArrayList<Option<InputArg>>([InputArg("true", 1)])),
+            ("f", ArrayList<Option<InputArg>>([InputArg("false", 3)])),
+            ("yes", ArrayList<Option<InputArg>>([InputArg("1", 5)])),
+            ("no", ArrayList<Option<InputArg>>([InputArg("0", 7)]))
         ]))
     }
 
@@ -142,9 +144,11 @@ class InputArgsParserTest {
         
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("aBc", ArrayList([InputArg("lowerUPPER", 1)])),
-            ("CamelCase", ArrayList([InputArg("Value", 3)]))
+        @Expect(parser.args, HashMap([
+            ("a", ArrayList<Option<InputArg>>([None])),
+            ("B", ArrayList<Option<InputArg>>([None])),
+            ("c", ArrayList<Option<InputArg>>([InputArg("lowerUPPER", 1)])),
+            ("CamelCase", ArrayList<Option<InputArg>>([InputArg("Value", 3)]))
         ]))
     }
 
@@ -154,9 +158,22 @@ class InputArgsParserTest {
         
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("中文", ArrayList([InputArg("值", 1)])),
-            ("日本語", ArrayList([InputArg("値", 3)]))
+        @Expect(parser.args, HashMap([
+            ("中", ArrayList<Option<InputArg>>([None])),
+            ("文", ArrayList<Option<InputArg>>([InputArg("值", 1)])),
+            ("日本語", ArrayList<Option<InputArg>>([InputArg("値", 3)]))
+        ]))
+    }
+
+    @TestCase
+    func testComposedShortArgs(): Unit {
+        let parser = inputArgsParser("-abc", "12345678", "-ca")
+        @Expect(parser.subcommands.size, 0)
+        @Expect(parser.positionalArgs.size, 0)
+        @Expect(parser.args, HashMap([
+            ("a", ArrayList<Option<InputArg>>([None, None])),
+            ("b", ArrayList<Option<InputArg>>([None])),
+            ("c", ArrayList<Option<InputArg>>([InputArg("12345678", 1), None]))
         ]))
     }
 
@@ -171,9 +188,9 @@ class InputArgsParserTest {
             InputArg("release", 1)
         ])
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("o", ArrayList([InputArg("output", 3)])),
-            ("v", ArrayList([InputArg("3", 5)]))
+        @Expect(parser.args, HashMap([
+            ("o", ArrayList<Option<InputArg>>([InputArg("output", 3)])),
+            ("v", ArrayList<Option<InputArg>>([InputArg("3", 5)]))
         ]))
     }
 
@@ -197,8 +214,8 @@ class InputArgsParserTest {
             InputArg("origin", 3)
         ])
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("url", ArrayList([InputArg("git@example.com", 5)]))
+        @Expect(parser.args, HashMap([
+            ("url", ArrayList<Option<InputArg>>([InputArg("git@example.com", 5)]))
         ]))
     }
 
@@ -210,11 +227,12 @@ class InputArgsParserTest {
             InputArg("run", 1)
         ])
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("it", ArrayList([InputArg("", 2)])),  // 短选项无值
-            ("rm", ArrayList([InputArg("", 3)])),  // 长选项无值
-            ("name", ArrayList([InputArg("myapp", 5)])),
-            ("p", ArrayList([InputArg("8080:80", 7)]))
+        @Expect(parser.args, HashMap([
+            ("i", ArrayList<Option<InputArg>>([None])),  // 短选项无值
+            ("t", ArrayList<Option<InputArg>>([None])),  // 短选项无值
+            ("rm", ArrayList<Option<InputArg>>([None])),  // 长选项无值
+            ("name", ArrayList<Option<InputArg>>([InputArg("myapp", 5)])),
+            ("p", ArrayList<Option<InputArg>>([InputArg("8080:80", 7)]))
         ]))
     }
 
@@ -228,8 +246,8 @@ class InputArgsParserTest {
         @Expect(parser.positionalArgs, [
             InputArg("express", 4)
         ])
-        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("save-dev", ArrayList([InputArg("lodash", 3)]))  // 长选项无值
+        @Expect(parser.args, HashMap([
+            ("save-dev", ArrayList<Option<InputArg>>([InputArg("lodash", 3)]))  // 长选项无值
         ]))
     }
 
@@ -248,10 +266,10 @@ class InputArgsParserTest {
         @Expect(parser.positionalArgs, [
             InputArg("extra-arg", 6)
         ])
-        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("f", ArrayList([InputArg("deployment.yaml", 3)])),
-            ("namespace", ArrayList([InputArg("production", 5)])),
-            ("dry-run", ArrayList([InputArg("client", 8)]))
+        @Expect(parser.args, HashMap([
+            ("f", ArrayList<Option<InputArg>>([InputArg("deployment.yaml", 3)])),
+            ("namespace", ArrayList<Option<InputArg>>([InputArg("production", 5)])),
+            ("dry-run", ArrayList<Option<InputArg>>([InputArg("client", 8)]))
         ]))
     }
 
@@ -269,8 +287,8 @@ class InputArgsParserTest {
             InputArg("pos1", 3),
             InputArg("pos2", 4)
         ])
-        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("flag", ArrayList([InputArg("value", 2)]))
+        @Expect(parser.args, HashMap([
+            ("flag", ArrayList<Option<InputArg>>([InputArg("value", 2)]))
         ]))
     }
 
@@ -286,9 +304,9 @@ class InputArgsParserTest {
         @Expect(parser.positionalArgs, [
             InputArg("file.txt", 4)
         ])
-        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("m", ArrayList([InputArg("message", 3)])),
-            ("amend", ArrayList([InputArg("", 5)])) // 无值选项
+        @Expect(parser.args, HashMap([
+            ("m", ArrayList<Option<InputArg>>([InputArg("message", 3)])),
+            ("amend", ArrayList<Option<InputArg>>([None])) // 无值选项
         ]))
     }
 
@@ -304,8 +322,8 @@ class InputArgsParserTest {
             InputArg("file@1.txt", 3),
             InputArg("dir/subdir", 4)
         ])
-        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("name", ArrayList([InputArg("worker", 2)]))
+        @Expect(parser.args, HashMap([
+            ("name", ArrayList<Option<InputArg>>([InputArg("worker", 2)]))
         ]))
     }
 
@@ -318,8 +336,8 @@ class InputArgsParserTest {
             InputArg("init", 0)
         ])
         @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("force", ArrayList([InputArg("", 1)])) // 无值选项
+        @Expect(parser.args, HashMap([
+            ("force", ArrayList<Option<InputArg>>([None])) // 无值选项
         ]))
     }
 }
