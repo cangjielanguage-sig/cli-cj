@@ -83,9 +83,13 @@ func inputArgsAnalyze(command: Command, argsParser: ArgsParser) {
 }
 
 func targetCommandMatch(command: Command, userCommands: Array<InputArg>): (Command, Array<InputArg>) {
-    match (command.subcommands.get(userCommands[0].name)) {
-        case None => (command, userCommands.toArray())
-        case Some(t) => targetCommandMatch(t, userCommands[1..])
+    if (userCommands.size > 0) {
+        match (command.subcommands.get(userCommands[0].name)) {
+            case None => (command, userCommands.toArray())
+            case Some(t) => targetCommandMatch(t, userCommands[1..])
+        }
+    } else {
+        (command, userCommands)
     }
 }
 
