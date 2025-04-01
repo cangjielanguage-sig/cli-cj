@@ -211,8 +211,8 @@ class InputArgsParserTest {
         ])
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("it", ArrayList([InputArg("", 2)])),  // 短选项无值
-            ("rm", ArrayList([InputArg("", 3)])),  // 长选项无值
+            ("it", ArrayList()),  // 短选项无值
+            ("rm", ArrayList()),  // 长选项无值
             ("name", ArrayList([InputArg("myapp", 5)])),
             ("p", ArrayList([InputArg("8080:80", 7)]))
         ]))
@@ -288,7 +288,7 @@ class InputArgsParserTest {
         ])
         @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
             ("m", ArrayList([InputArg("message", 3)])),
-            ("amend", ArrayList([InputArg("", 5)])) // 无值选项
+            ("amend", ArrayList()) // 无值选项
         ]))
     }
 
@@ -319,7 +319,7 @@ class InputArgsParserTest {
         ])
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap<String, ArrayList<InputArg>>([
-            ("force", ArrayList([InputArg("", 1)])) // 无值选项
+            ("force", ArrayList()) // 无值选项
         ]))
     }
 }

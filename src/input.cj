@@ -44,8 +44,8 @@ func inputArgsParser(inputArgs: Array<String>): ArgsParser {
             } else {
                 // 没有参数值
                 match (args.get(flag)) {
-                    case Some(t) => t.add(InputArg("", i))
-                    case None => args.add(flag, ArrayList([InputArg("", i)]))
+                    case None => args.add(flag, ArrayList())
+                    case Some(t) =>()
                 }
                 i += 1
             }
