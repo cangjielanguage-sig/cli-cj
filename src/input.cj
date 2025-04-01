@@ -153,15 +153,8 @@ func argActionCheck(command: Command, arg: HashMap<String, ArrayList<Option<Inpu
             match (t._action) {
                 // SetTrue SetFalse 需要全为无参数
                 case ArgAction.SetTrue | ArgAction.SetFalse =>
-                    if (value.iterator().filterMap{i => i}.count() != 0) {
-                        let errMsg = "${name} 参数不需要数值: " + value.iterator().filterMap{i => i}.fold(StringBuilder()) {
-                            sb, i => 
-                            sb.append("\"")
-                            sb.append(i)
-                            sb.append("\"")
-                            sb
-                        }.toString()
-                        throw ArgumentParseException(errMsg)
+                    if (value.iterator().filterMap{i => i}.count() != 0) { 
+                        throw ArgumentParseException("${name} 参数不需要数值: " + (value.iterator().filterMap{i => i} |> collectArray).toString())
                     }
 
                     if (let ArgAction.SetTrue <- t._action) {
@@ -191,7 +184,7 @@ func argActionCheck(command: Command, arg: HashMap<String, ArrayList<Option<Inpu
     resultArgs
 }
 
-func setPositionalArgs(command: Command, args: HashMap<String, ArrayList<InputArg>>, positionalArgs: Array<InputArg>) {
+func setPositionalArgs(command: Command, args: HashMap<String, ArrayList<InputArg>>, positionalArgs: Array<InputArg>): HashMap<String, ArrayList<InputArg>> {
     let argNames = command
         .args
         .values()
