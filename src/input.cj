@@ -16,7 +16,7 @@ func inputMatch(command: Command) {
 func inputArgsParser(inputArgs: Array<String>): ArgsParser {
     let subcommands = ArrayList<InputArg>()
     let positionalArgs = ArrayList<InputArg>()
-    let args = HashMap<String, ArrayList<InputArg>>()
+    let args = HashMap<String, ArrayList<Option<InputArg>>>()
     var isArgs = false
     var i = 0
 
@@ -29,7 +29,16 @@ func inputArgsParser(inputArgs: Array<String>): ArgsParser {
             let flag = if (value.startsWith("--")) {
                 value[2..]
             } else {
-                value[1..]
+                let shortRunes = value.toRuneArray()[1..]
+                let shortCount = shortRunes.size
+                for (j in 0..shortCount - 1) {
+                    let str = shortRunes[j].toString()
+                    match (args.get(str)) {
+                        case None => args.add(str, ArrayList([None<InputArg>]))
+                        case Some(v) => v.add(None)
+                    }
+                }
+                shortRunes.last?.toString() ?? ""
             }
 
             // 检查下一个元素是否存在且不是flag
@@ -38,14 +47,14 @@ func inputArgsParser(inputArgs: Array<String>): ArgsParser {
                 let nextValue = inputArgs[i + 1]
                 match (args.get(flag)) {
                     case Some(t) => t.add(InputArg(nextValue, i + 1))
-                    case None => args.add(flag, ArrayList([InputArg(nextValue, i + 1)]))
+                    case None => args.add(flag, ArrayList([Some(InputArg(nextValue, i + 1))]))
                 }
                 i += 2 // 跳过已处理的参数值
             } else {
                 // 没有参数值
                 match (args.get(flag)) {
-                    case None => args.add(flag, ArrayList())
-                    case Some(t) =>()
+                    case None => args.add(flag, ArrayList([None<InputArg>]))
+                    case Some(v) => v.add(None)
                 }
                 i += 1
             }
@@ -222,7 +231,7 @@ func commandExec(command: Command, _args: HashMap<String, ArrayList<InputArg>>) 
 
 struct ArgsParser {
     ArgsParser(let subcommands: Array<InputArg>, let positionalArgs: Array<InputArg>,
-        let args: HashMap<String, ArrayList<InputArg>>) {}
+        let args: HashMap<String, ArrayList<Option<InputArg>>>) {}
 }
 
 struct InputArg <: ToString & Equatable<InputArg> {
