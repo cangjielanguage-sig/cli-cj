@@ -14,7 +14,7 @@ public class Command {
     var _ident = 2i64
     var _helpIdent = 6i64
     // Hack, 当前版本使用Terminate(func)编译器报错, 暂时通过input开洞实现
-    let args = HashMap<String, Arg>([("help", Arg("help").help("打印帮助信息"))])
+    let args = HashMap<String, Arg>([("help", Arg("help").action(SetTrue).help("打印帮助信息"))])
     let subcommands = HashMap<String, Command>()
     let requireArgs = ArrayList<String>()
     let setValueArgs = ArrayList<String>()
