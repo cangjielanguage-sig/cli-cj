@@ -5,7 +5,7 @@ import std.unittest.testmacro.*
 import std.collection.{HashMap, ArrayList}
 import std.argopt.ArgumentParseException
 
-import cli.{argActionCheck, Command, Arg, ArgAction, InputArg}
+import cli.{argActionCheck, Command, Arg, ArgAction, InputArg, MissingArgumentValueException, BoolArgumentAssignmentException}
 
 @Test
 class ArgActionCheckTest {
@@ -80,7 +80,7 @@ class ArgActionCheckTest {
             ("verbose", ArrayList<Option<InputArg>>([InputArg("bad", 1)]))
         ])
         
-        @ExpectThrows[ArgumentParseException] (
+        @ExpectThrows[BoolArgumentAssignmentException] (
             argActionCheck(command, InputArgs)
         )
     }
@@ -92,7 +92,7 @@ class ArgActionCheckTest {
             ("silent", ArrayList<Option<InputArg>>([InputArg("bad", 1)]))
         ])
         
-        @ExpectThrows[ArgumentParseException] (
+        @ExpectThrows[BoolArgumentAssignmentException] (
             argActionCheck(command, InputArgs)
         )
     }
@@ -104,7 +104,7 @@ class ArgActionCheckTest {
             ("output", ArrayList<Option<InputArg>>([None, InputArg("out1.txt", 2)]))
         ])
         
-        @ExpectThrows[ArgumentParseException] (
+        @ExpectThrows[MissingArgumentValueException] (
             argActionCheck(command, InputArgs)
         )
     }
@@ -116,7 +116,7 @@ class ArgActionCheckTest {
             ("file", ArrayList<Option<InputArg>>([None, InputArg("file1.txt", 2)]))
         ])
         
-        @ExpectThrows[ArgumentParseException] (
+        @ExpectThrows[MissingArgumentValueException] (
             argActionCheck(command, InputArgs)
         )
     } 

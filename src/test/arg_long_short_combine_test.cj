@@ -3,7 +3,7 @@ protected package cli.test
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.collection.*
-import cli.{argLongShortCombine, InputArg, Command, Arg}
+import cli.{argLongShortCombine, InputArg, Command, Arg, InvalidArgumentException}
 
 @Test
 class ArgLongShortCombineTest {
@@ -57,7 +57,7 @@ class ArgLongShortCombineTest {
             ("version", ArrayList<Option<InputArg>>([None]))
         ])
         
-        @ExpectThrows[IllegalArgumentException](
+        @ExpectThrows[InvalidArgumentException](
             argLongShortCombine(command, inputArgs)
         )
     }
