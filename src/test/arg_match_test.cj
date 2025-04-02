@@ -1,9 +1,7 @@
 protected package cli.test
 
-import std.unittest.*
-import std.unittest.testmacro.*
+import std.unittest.testmacro.{Test, TestCase, Expect, ExpectThrows}
 import std.collection.HashMap
-
 import cli.ArgMatch
 
 @Test
