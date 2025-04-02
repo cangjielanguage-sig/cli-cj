@@ -3,14 +3,32 @@ package cli
 import std.collection.{ArrayList, HashMap, collectArray, collectArrayList, all}
 import std.argopt.ArgumentParseException
 import std.env.{getCommandLine, exit}
+import std.sort.sort
 
-func inputMatch(command: Command) {
+func inputMatch(command: Command): Unit {
+    checkCommandAction(command)
     // Note: 0是命令名
     let inputArgs = getCommandLine()[1..]
 
     let argsParser = inputArgsParser(inputArgs)
-    let (targetCommand, args) = inputArgsAnalyze(command, argsParser)
+
+    let (targetCommand, args) = try {
+        inputArgsAnalyze(command, argsParser)
+    } catch (e: CliException) {
+        handleCliException(e)
+    }
+
     commandExec(targetCommand, args)
+}
+
+// 异常: NoneValueException
+func checkCommandAction(command: Command): Unit {
+    if (let None <- command._action) {
+        throw NoneValueException("${command.name} 命令没有设置对应行为")
+    }
+    for ((_, sub) in command.subcommands) {
+        checkCommandAction(sub)
+    }
 }
 
 func inputArgsParser(inputArgs: Array<String>): ArgsParser {
@@ -89,19 +107,19 @@ func targetCommandMatch(command: Command, userCommands: Array<InputArg>): (Comma
             case Some(t) => targetCommandMatch(t, userCommands[1..])
         }
     } else {
-        (command, userCommands)
+        (command, userCommands.toArray())
     }
 }
 
-// 异常: IllegalArgumentException
+// 异常: MissingRequiredArgumentException
 func getArgs(command: Command, _args: HashMap<String, ArrayList<Option<InputArg>>>, positionalArgs: Array<InputArg>) {
     let fullArgs = argLongShortCombine(command, _args)
 
     let checkedArgs = argActionCheck(command, fullArgs)
 
     if (!command.requireArgs.isEmpty()) {
-        if (!fullArgs.keys().contains(all: command.requireArgs)) {
-            throw IllegalArgumentException("没有输入必要参数, 请参考必要参数表: ${command.requireArgs}")
+        if (!checkedArgs.keys().contains(all: command.requireArgs)) {
+            throw MissingRequiredArgumentException(checkedArgs.keys().toArray(), command.requireArgs.toArray())
         }
     }
 
@@ -110,7 +128,7 @@ func getArgs(command: Command, _args: HashMap<String, ArrayList<Option<InputArg>
     args
 }
 
-// 异常: IllegalArgumentException
+// 异常: InvalidArgumentException
 func argLongShortCombine(command: Command, _args: HashMap<String, ArrayList<Option<InputArg>>>): HashMap<String, ArrayList<Option<InputArg>>> {
     let args = HashMap<String, ArrayList<Option<InputArg>>>()
 
@@ -135,14 +153,14 @@ func argLongShortCombine(command: Command, _args: HashMap<String, ArrayList<Opti
     }
 
     if (!_args.isEmpty()) {
-        throw IllegalArgumentException("输入不存在参数: ${_args.keys().toArray()}")
+        throw InvalidArgumentException(_args.keys().toArray())
     }
 
     args
 }
 
 // 因为这一步就把SetTrue和SetFalse处理完了，所以Option<InputArg>就没有存在的必要了
-// 异常: ArgumentParseException
+// 异常: BoolArgumentAssignmentException, MissingArgumentValueException
 func argActionCheck(command: Command, arg: HashMap<String, ArrayList<Option<InputArg>>>): HashMap<String, ArrayList<InputArg>> {
     let resultArgs = HashMap<String, ArrayList<InputArg>>()
     for ((name, value) in arg) {
@@ -158,7 +176,7 @@ func argActionCheck(command: Command, arg: HashMap<String, ArrayList<Option<Inpu
                 // SetTrue SetFalse 需要全为无参数
                 case ArgAction.SetTrue | ArgAction.SetFalse =>
                     if (value.iterator().filterMap{i => i}.count() != 0) { 
-                        throw ArgumentParseException("${name} 参数不需要数值: " + (value.iterator().filterMap{i => i} |> collectArray).toString())
+                        throw BoolArgumentAssignmentException(name)
                     }
 
                     if (let ArgAction.SetTrue <- t._action) {
@@ -178,8 +196,7 @@ func argActionCheck(command: Command, arg: HashMap<String, ArrayList<Option<Inpu
                 // 其他类型的参数需要全部有数值
                 case _ => 
                     if (value.iterator().filterMap{i => i}.count() != value.size) {
-                        let errMsg = "${name} 参数需要数值"
-                        throw ArgumentParseException(errMsg)
+                        throw MissingArgumentValueException(name)
                     }
                     resultArgs.add(name, value.iterator().filterMap{i => i} |> collectArrayList)
             }
@@ -211,7 +228,7 @@ func setPositionalArgs(command: Command, args: HashMap<String, ArrayList<InputAr
 
     for (v in args.values()) {
         // Hack: 规避sort的按容量而不是实际大小排序的问题
-        v.sortBy(comparator: {
+        sort(v[0..v.size], by: {
             k, v => if (k.index > v.index) {
                 Ordering.GT
             } else {
@@ -238,7 +255,7 @@ func commandExec(command: Command, _args: HashMap<String, ArrayList<InputArg>>) 
         }
     }
 
-    command._action.getOrThrow {NoneValueException("${command.name} 参数没有设置对应行为")}(ArgMatch(args))
+    command._action.getOrThrow {NoneValueException("Unexpected exception, please report!")}(ArgMatch(args))
 }
 
 struct ArgsParser {
