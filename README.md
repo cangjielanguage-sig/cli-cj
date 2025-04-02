@@ -1,31 +1,316 @@
-# cli-cj
+# CLI-CJ
 
-一个简单的cli库
+## 简介
 
-输入示例:
-```cangjie
-import cli.*
+这是一个使用仓颉语言编写的命令行框架，旨在简化命令行界面 (CLI) 的创建过程。**cli-cj** 提供了一种声明式的方式来定义命令、子命令和参数，自动处理输入解析、帮助信息生成和参数验证。
 
-main() {
-    Command("")
-        .arg(
-            Arg("name")
-                .short(r'n')
-                .action(ArgAction.Set)
-                .defaultValue(1)
-            )
-        .action({ args =>
-            args.get<UInt8>("name") |> println
-            args.getArray<UInt8>("name") |> println
-            args.isEnable("name") |> println
-        })
-        .build()
-}
+## 特性
+
+*   声明式命令定义
+*   参数处理 (短名称/长名称选项, 位置参数, 必需参数)
+*   参数动作 (`Set`, `SetTrue`, `SetFalse`, `Append`)
+*   自动帮助信息生成
+*   子命令嵌套
+*   参数分组
+*   类型安全的参数访问
+*   基本的错误处理
+
+## 快速上手
+
+### 安装 
+
+在项目的`cjpm.toml`中，`[dependencies]`下添加以下内容：
+
+```toml
+cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
 ```
 
-```bash
-$ main --name 2 -n 3
-3
-[1, 2, 3]
-true
+### 基本用法
+
+1.  **导入 `cli` 包:**
+
+    ```cj
+    package main
+
+    import cli.{Command, Arg, ArgAction, ArgMatch}
+    ```
+
+2.  **创建根命令:**
+
+    ```cj
+    main(): Unit {
+        let rootCmd = Command("mycli")
+            .about("我的简单 CLI 应用程序")
+            .usage("mycli")
+            .action { argMatch =>
+                println("欢迎使用 mycli!")
+                // 如果需要，可以使用 argMatch 访问参数
+            }
+    }
+    ```
+
+3.  **为命令添加参数:**
+
+    ```cj
+    main(): Unit {
+        let rootCmd = Command("mycli")
+            .about("我的简单 CLI 应用程序")
+            .usage("mycli [--name <name>]")
+            .arg(Arg("name")
+                .help("你的名字")
+                .defaultValue<String>("访客"))
+            .action { argMatch =>
+                let name = argMatch.getString("name") // 获取 String 类型的参数
+                println("你好, ${name}!")
+            }
+    }
+    ```
+
+4.  **添加子命令:**
+
+    ```cj
+    main(): Unit {
+        let rootCmd = Command("mycli")
+            .about("我的简单 CLI 应用程序")
+            .usage("mycli [--name <name>]")
+            .arg(Arg("name")
+                .help("你的名字")
+                .defaultValue<String>("访客"))
+            .action { argMatch =>
+                let name = argMatch.getString("name") // 获取 String 类型的参数
+                println("你好, ${name}!")
+            }
+
+        let greetCmd = Command("greet")
+            .about("问候用户")
+            .usage("mycli greet --name <name>")
+            .arg(Arg("name")
+                .help("要问候的名字")
+                .isRequire(true))
+            .action { argMatch =>
+                let name = argMatch.getString("name")
+                println("你好, ${name}!")
+            }
+
+        rootCmd.subcommand(greetCmd)
+    }
+    ```
+
+5.  **构建并运行 CLI:**
+
+    ```cj
+    main(): Unit {
+        // ... (命令定义如上) ...
+
+        rootCmd.build() // 开始处理命令行输入
+    }
+    ```
+
+    对于**简单**的代码您可以直接这样：
+    ```cj
+    main(): Unit {
+        Command("mycli")
+            .about("我的简单 CLI 应用程序")
+            .usage("mycli [--name <name>]") // 根命令 usage
+            .arg(Arg("name")
+                .help("你的名字")
+                .defaultValue<String>("访客"))
+            .action { argMatch =>
+                let name = argMatch.getString("name") // 获取 String 类型的参数
+                println("你好, ${name}!")
+            }
+            .subcommand(Command("greet")
+                .about("问候用户")
+                .usage("mycli greet --name <name>") // 子命令 usage
+                .arg(Arg("name")
+                    .help("要问候的名字")
+                    .isRequire(true))
+                .action { argMatch =>
+                    let name = argMatch.getString("name")
+                    println("你好, ${name}!")
+                })
+            .build()
+    }
+    ```
+
+    现在您可以从命令行运行您的 CLI：
+
+    ```bash
+    # 对于基本示例:
+    ./mycli
+
+    # 带参数:
+    ./mycli --name John
+
+    # 带子命令:
+    ./mycli greet --name Alice
+
+    # 获取帮助:
+    ./mycli --help
+    ./mycli greet --help
+    ```
+
+## 定义命令和子命令
+
+使用 `Command` 类来定义命令和子命令。
+
+*   **`Command(name: String)`:** 创建一个具有给定名称的新命令。该名称用于从命令行调用命令。
+*   **`.about(about: String)`:** 设置命令的简短描述，显示在帮助信息中。
+*   **`.usage(usage: String)`:** 设置命令的自定义用法字符串（可选）。
+*   **`.group(group: String)`:** 将命令分配给帮助输出中的特定组（默认为 "Commands"）。
+*   **`.action(action: (ArgMatch) -> Unit)`:** 设置在调用命令时要执行的动作。动作是一个函数，它接受一个 `ArgMatch` 对象作为输入，提供对已解析参数的访问。
+*   **`.subcommand(subcommand: Command)`:** 向当前命令添加子命令。您可以嵌套子命令以创建复杂的 CLI 结构。
+*   **`.build()`:** 启动 CLI 应用程序，处理命令行参数并执行相应的命令动作。
+*   **`.ident(ident: Int64)`:** 设置子命令和参数帮助输出的缩进级别。
+*   **`.helpIdent(helpIdent: Int64)`:** 设置参数和子命令帮助输出中帮助文本本身的缩进级别。
+
+## 定义参数
+
+使用 `Arg` 类为命令定义参数。
+
+*   **`Arg(name: String)`:** 创建一个具有给定长名称的新参数（例如，`--name`）。
+*   **`.short(short: Rune)`:** 为参数设置一个短名称（例如，`-n`）。
+*   **`.group(group: String)`:** 将参数分配给帮助输出中的特定组（默认为 "Options"）。
+*   **`.defaultValue<T>(value: T)` / `.defaultValue<T>(value: Iterable<T>)`:** 如果用户未提供参数，则为其设置默认值。支持单个值和可迭代对象，用于可以接受多个值的参数。
+*   **`.help(help: String)`:** 设置参数的描述，显示在帮助信息中。
+*   **`.isRequire(isRequire: Bool)`:** 将参数标记为必需。如果缺少必需参数，CLI 将显示错误。
+*   **`.action(action: ArgAction)`:** 设置参数的动作类型。可用的动作有：
+    *   **`ArgAction.Set` (默认):** 将参数的值设置为提供的输入。
+    *   **`ArgAction.SetTrue`:** 当标志存在时，将参数的值设置为 `true`，否则设置为 `false`。对于没有值的布尔标志非常有用（例如，`--verbose`）。
+    *   **`ArgAction.SetFalse`:** 当标志存在时，将参数的值设置为 `false`，否则设置为 `true`。
+    *   **`ArgAction.Append`:** 当参数多次指定时，将多个值附加到参数。
+
+## 在动作中访问参数
+
+在命令的 `action` 函数中，您会收到一个 `ArgMatch` 对象。此对象提供以类型安全的方式访问已解析参数的方法。
+
+*   **`args.get<T>(name: String): T`:** 获取具有给定名称的参数的值，类型为 `T`。如果找不到参数或无法解析为 `T`，则抛出错误。 `T` 必须实现 `Parsable<T>`。
+*   **`args.tryGet<T>(name: String): Option<T>`:** 尝试获取具有给定名称的参数的值，类型为 `T`，如果找不到参数或无法解析，则返回 `None`。
+*   **`args.getArray<T>(name: String): Array<T>`:** 获取具有给定名称的参数的所有值，类型为 `T` 的数组。对于具有 `ArgAction.Append` 或默认值为列表的参数很有用。
+*   **`args.tryGetArray<T>(name: String): Option<Array<T>>`:** 尝试获取所有值作为数组，如果找不到参数或任何值无法解析，则返回 `None`。
+*   **`args.isEnable(name: String): Bool`:** 检查标志参数（例如，带有 `ArgAction.SetTrue` 或 `ArgAction.SetFalse` 的参数）是否已启用（在命令行上存在）。
+*   **`args.getString(name: String): String`:** 获取参数值作为 String。如果未找到，则抛出错误。
+*   **`args.tryGetString(name: String): Option<String>`:** 尝试获取参数值作为 String，如果未找到，则返回 `None`。
+*   **`args.getStringArray(name: String): Array<String>`:** 获取所有参数值作为 String 数组。
+*   **`args.tryGetStringArray(name: String): Option<Array<String>>`:** 尝试获取所有参数值作为 String 数组，如果未找到，则返回 `None`。
+
+## 帮助系统
+
+该框架自动提供帮助系统。
+
+*   **`--help` 标志:** 向任何命令或子命令添加 `--help` 将显示该命令的帮助信息。
+*   **帮助信息内容:** 帮助信息包括：
+    *   命令描述 (`.about()`)
+    *   用法说明 (`.usage()`)
+    *   子命令列表及描述
+    *   参数列表 (描述, 短名称, 分组)
+
+## 错误处理
+
+框架提供基本的错误处理:
+
+*   无效参数错误
+*   缺少必需参数错误
+*   参数解析错误
+
+## 示例：更复杂的 CLI
+
+```cj
+package cangjie
+
+import cli.{Command, Arg, ArgAction, ArgMatch}
+
+// 创建 'file' 命令
+func createFileCommand(): Command {
+    Command("file")
+        .about("与文件相关的操作。")
+        .usage("mytool file [command] [options]")
+        .action {args =>
+            println("请使用 'mytool file --help' 查看文件操作相关命令。")
+        } 
+        .subcommand(createFileCountCommand())
+}
+
+// 创建 'file count' 子命令
+func createFileCountCommand(): Command {
+    Command("count")
+        .about("计算文件中的行数或字数。")
+        .usage("mytool file count --filepath <filepath> [--words]")
+        .arg(Arg("filepath")
+            .help("文件路径")
+            .isRequire(true))
+        .arg(Arg("words")
+            .short(r'w')
+            .action(ArgAction.SetTrue)
+            .help("计算字数而不是行数"))
+        .action {args =>
+            let filepath = args.getString("filepath")
+            let countWords = args.isEnable("words")
+
+            println("正在处理文件: ${filepath}")
+            if (countWords) {
+                println("正在计算字数...")
+                // ... 字数统计逻辑 ...
+            } else {
+                println("正在计算行数...")
+                // ... 行数统计逻辑 ...
+            }
+        }
+}
+
+// 创建 'network' 命令
+func createNetworkCommand(): Command {
+    Command("network")
+        .about("网络相关实用程序。")
+        .usage("mytool network [command] [options]")
+        .action {args =>
+            println("请使用 'mytool network --help' 查看网络相关工具。")
+        }
+        .subcommand(createNetworkPingCommand())
+}
+
+// 创建 'network ping' 子命令
+func createNetworkPingCommand(): Command {
+    Command("ping")
+        .about("向网络主机发送 ICMP 回显请求。")
+        .usage("mytool network ping --host <host> [--count <count>]")
+        .arg(Arg("host") // 链式添加参数
+            .help("要 ping 的主机名或 IP 地址")
+            .isRequire(true))
+        .arg(Arg("count")    // 链式添加参数
+            .short(r'c')
+            .defaultValue(4)
+            .help("要发送的 ping 包数量"))
+        .action {args =>
+            let host = args.getString("host")
+            let count = args.get<Int64>("count")
+
+            println("正在 ping ${host} ${count} 次...")
+            // ... ping 逻辑 ...
+        }
+}
+
+// 在main中创建根命令
+main(): Unit {
+    Command("ping")
+        .about("向网络主机发送 ICMP 回显请求。")
+        .usage("mytool network ping --host <host> [--count <count>]")
+        .arg(Arg("host") // 链式添加参数
+            .help("要 ping 的主机名或 IP 地址")
+            .isRequire(true))
+        .arg(Arg("count")    // 链式添加参数
+            .short(r'c')
+            .defaultValue(4)
+            .help("要发送的 ping 包数量"))
+        .action {args =>
+            let host = args.getString("host")
+            let count = args.get<Int64>("count")
+
+            println("正在 ping ${host} ${count} 次...")
+            // ... ping 逻辑 ...
+        }
+        .subcommand(createFileCommand())
+        .subcommand(createNetworkCommand())
+        .build()
+}
 ```
