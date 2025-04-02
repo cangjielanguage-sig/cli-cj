@@ -117,15 +117,15 @@ func getArgs(command: Command, _args: HashMap<String, ArrayList<Option<InputArg>
 
     let checkedArgs = argActionCheck(command, fullArgs)
 
+    let resultArgs = setPositionalArgs(command, checkedArgs, positionalArgs)
+
     if (!command.requireArgs.isEmpty()) {
-        if (!checkedArgs.keys().contains(all: command.requireArgs)) {
-            throw MissingRequiredArgumentException(checkedArgs.keys().toArray(), command.requireArgs.toArray())
+        if (!resultArgs.keys().contains(all: command.requireArgs)) {
+            throw MissingRequiredArgumentException(resultArgs.keys().toArray(), command.requireArgs.toArray())
         }
     }
 
-    let args = setPositionalArgs(command, checkedArgs, positionalArgs)
-
-    args
+    resultArgs
 }
 
 // 异常: InvalidArgumentException
