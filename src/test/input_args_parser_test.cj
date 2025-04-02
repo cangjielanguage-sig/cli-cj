@@ -1,7 +1,6 @@
 protected package cli.test
 
-import std.unittest.*
-import std.unittest.testmacro.*
+import std.unittest.testmacro.{Test, TestCase, Expect, ExpectThrows}
 import std.collection.{ArrayList, HashMap}
 import cli.{inputArgsParser, InputArg}
 
@@ -61,8 +60,9 @@ class InputArgsParserTest {
 
     @TestCase
     func testMixedArgs(): Unit {
-        let parser = inputArgsParser(["-a", "111", "--name", "test", "-f", "324", "--size", "100", "-b", "222", "-c", "--flag", "true"])
-        
+        let parser = inputArgsParser(
+            ["-a", "111", "--name", "test", "-f", "324", "--size", "100", "-b", "222", "-c", "--flag", "true"])
+
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap([
@@ -79,7 +79,7 @@ class InputArgsParserTest {
     @TestCase
     func testEmptyValueArgs(): Unit {
         let parser = inputArgsParser(["-a", "", "--empty", ""])
-        
+
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap([
@@ -91,7 +91,7 @@ class InputArgsParserTest {
     @TestCase
     func testSpecialCharacterValues(): Unit {
         let parser = inputArgsParser(["-s", "!@#$%^&*", "--path", "/usr/local/bin"])
-        
+
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap([
@@ -103,7 +103,7 @@ class InputArgsParserTest {
     @TestCase
     func testNumberLikeArgs(): Unit {
         let parser = inputArgsParser(["-1", "value", "--2", "another"])
-        
+
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap([
@@ -115,7 +115,7 @@ class InputArgsParserTest {
     @TestCase
     func testSingleHyphenArg(): Unit {
         let parser = inputArgsParser(["-", "standalone", "--", "double-hyphen"])
-        
+
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         println(parser.args)
@@ -127,7 +127,7 @@ class InputArgsParserTest {
     @TestCase
     func testBooleanLikeArgs(): Unit {
         let parser = inputArgsParser(["-t", "true", "-f", "false", "--yes", "1", "--no", "0"])
-        
+
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap([
@@ -141,7 +141,7 @@ class InputArgsParserTest {
     @TestCase
     func testMixedCaseArgs(): Unit {
         let parser = inputArgsParser(["-aBc", "lowerUPPER", "--CamelCase", "Value"])
-        
+
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap([
@@ -155,7 +155,7 @@ class InputArgsParserTest {
     @TestCase
     func testUnicodeArgs(): Unit {
         let parser = inputArgsParser(["-中文", "值", "--日本語", "値"])
-        
+
         @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap([
@@ -228,9 +228,9 @@ class InputArgsParserTest {
         ])
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap([
-            ("i", ArrayList<Option<InputArg>>([None])),  // 短选项无值
-            ("t", ArrayList<Option<InputArg>>([None])),  // 短选项无值
-            ("rm", ArrayList<Option<InputArg>>([None])),  // 长选项无值
+            ("i", ArrayList<Option<InputArg>>([None])), // 短选项无值
+            ("t", ArrayList<Option<InputArg>>([None])), // 短选项无值
+            ("rm", ArrayList<Option<InputArg>>([None])), // 长选项无值
             ("name", ArrayList<Option<InputArg>>([InputArg("myapp", 5)])),
             ("p", ArrayList<Option<InputArg>>([InputArg("8080:80", 7)]))
         ]))
@@ -247,18 +247,15 @@ class InputArgsParserTest {
             InputArg("express", 4)
         ])
         @Expect(parser.args, HashMap([
-            ("save-dev", ArrayList<Option<InputArg>>([InputArg("lodash", 3)]))  // 长选项无值
+            ("save-dev", ArrayList<Option<InputArg>>([InputArg("lodash", 3)])) // 长选项无值
         ]))
     }
 
     @TestCase
     func testComplexSubcommandScenario(): Unit {
-        let parser = inputArgsParser([
-            "kubectl", "apply", "-f", "deployment.yaml",
-            "--namespace", "production",
-            "extra-arg",
-            "--dry-run", "client"
-        ])
+        let parser = inputArgsParser(
+            ["kubectl", "apply", "-f", "deployment.yaml", "--namespace", "production", "extra-arg", "--dry-run",
+                "client"])
         @Expect(parser.subcommands, [
             InputArg("kubectl", 0),
             InputArg("apply", 1)
@@ -279,7 +276,7 @@ class InputArgsParserTest {
     @TestCase
     func testPositionalArgsAfterOption(): Unit {
         let parser = inputArgsParser(["cmd", "--flag", "value", "pos1", "pos2"])
-        
+
         @Expect(parser.subcommands, [
             InputArg("cmd", 0)
         ])
@@ -296,7 +293,7 @@ class InputArgsParserTest {
     @TestCase
     func testMixedCommandAndPositional(): Unit {
         let parser = inputArgsParser(["git", "commit", "-m", "message", "file.txt", "--amend"])
-        
+
         @Expect(parser.subcommands, [
             InputArg("git", 0),
             InputArg("commit", 1)
@@ -314,7 +311,7 @@ class InputArgsParserTest {
     @TestCase
     func testPositionalArgsWithSpecialChars(): Unit {
         let parser = inputArgsParser(["process", "--name", "worker", "file@1.txt", "dir/subdir"])
-        
+
         @Expect(parser.subcommands, [
             InputArg("process", 0)
         ])
@@ -331,7 +328,7 @@ class InputArgsParserTest {
     @TestCase
     func testNoPositionalAfterOptions(): Unit {
         let parser = inputArgsParser(["init", "--force"])
-        
+
         @Expect(parser.subcommands, [
             InputArg("init", 0)
         ])
