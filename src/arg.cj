@@ -49,9 +49,14 @@ public class Arg {
         this
     }
 
-    public func isRequire(isRequire: Bool): This {
-        this._isRequire = isRequire
+    public func required(required: Bool): This {
+        this._isRequire = required
 
+        this
+    }
+
+    public func required(): This {
+        this._isRequire = true
         this
     }
 
@@ -125,7 +130,7 @@ public struct ArgMatch {
         }
     }
 
-    public func isEnable(name: String): Bool {
+    public func isEnabled(name: String): Bool {
         match (args.get(name)?.last) {
             case Some(t) where t == "false" => false
             case Some(_) => true
