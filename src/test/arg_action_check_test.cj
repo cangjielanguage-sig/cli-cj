@@ -3,7 +3,7 @@ protected package cli.test
 import std.unittest.testmacro.{Test, TestCase, Expect, ExpectThrows}
 import std.collection.{HashMap, ArrayList}
 import std.argopt.ArgumentParseException
-import cli.{argActionCheck, Command, Arg, ArgAction, InputArg}
+import cli.{argActionCheck, Command, Arg, ArgAction, InputArg, MissingArgumentValueException, BoolArgumentAssignmentException, MissingArgumentValueException, BoolArgumentAssignmentException, MissingArgumentValueException, BoolArgumentAssignmentException}
 
 @Test
 class ArgActionCheckTest {
@@ -69,7 +69,7 @@ class ArgActionCheckTest {
     func testSetTrueWithValueThrows(): Unit {
         let InputArgs = HashMap([("verbose", ArrayList<Option<InputArg>>([InputArg("bad", 1)]))])
 
-        @ExpectThrows[ArgumentParseException](
+        @ExpectThrows[BoolArgumentAssignmentException](
             argActionCheck(command, InputArgs)
         )
     }
@@ -79,7 +79,7 @@ class ArgActionCheckTest {
     func testSetFalseWithValueThrows(): Unit {
         let InputArgs = HashMap([("silent", ArrayList<Option<InputArg>>([InputArg("bad", 1)]))])
 
-        @ExpectThrows[ArgumentParseException](
+        @ExpectThrows[BoolArgumentAssignmentException](
             argActionCheck(command, InputArgs)
         )
     }
@@ -89,7 +89,7 @@ class ArgActionCheckTest {
     func testSetWithoutValueThrows(): Unit {
         let InputArgs = HashMap([("output", ArrayList<Option<InputArg>>([None, InputArg("out1.txt", 2)]))])
 
-        @ExpectThrows[ArgumentParseException](
+        @ExpectThrows[MissingArgumentValueException](
             argActionCheck(command, InputArgs)
         )
     }
@@ -99,7 +99,7 @@ class ArgActionCheckTest {
     func testAppendWithoutValueThrows(): Unit {
         let InputArgs = HashMap([("file", ArrayList<Option<InputArg>>([None, InputArg("file1.txt", 2)]))])
 
-        @ExpectThrows[ArgumentParseException](
+        @ExpectThrows[MissingArgumentValueException](
             argActionCheck(command, InputArgs)
         )
     }
