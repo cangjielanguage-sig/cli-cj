@@ -18,8 +18,8 @@ class ArgMatchTest {
         let argMatch = ArgMatch(HashMap(input))
         // 已存在的选项
         @Expect(argMatch.getString("name"), "user2")
-        @Expect(argMatch.isEnable("flag1"), true)
-        @Expect(argMatch.isEnable("flag2"), false)
+        @Expect(argMatch.isEnabled("flag1"), true)
+        @Expect(argMatch.isEnabled("flag2"), false)
         @Expect(argMatch.get<Int64>("flag3"), -1)
         @Expect(argMatch.get<Int64>("flag4"), 1)
 
