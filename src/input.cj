@@ -244,8 +244,8 @@ func commandExec(command: Command, _args: HashMap<String, ArrayList<InputArg>>) 
 
     if (!command.setValueArgs.isEmpty()) {
         for (v in command.setValueArgs) {
-            args.add(v,
-                (command.args.get(v)?.value.toArray().concat(args.get(v).getOrDefault {Array<String>()})).getOrThrow())
+            // Note, 能进setValueArgs说明一定设了默认值
+            args.addIfAbsent(v, (command.args.get(v)?.value.toArray()).getOrThrow())
         }
     }
 
