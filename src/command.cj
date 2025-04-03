@@ -94,6 +94,19 @@ public class Command {
 
     // 开始获取终端输入
     public func build(): Unit {
-        this |> inputMatch
+        this |> checkCommandAction |> inputMatch
     }
+}
+
+// 异常: NoneValueException
+func checkCommandAction(command: Command): Command {
+    if (command._action.isNone()) {
+        throw NoneValueException("${command.name} 命令没有设置对应行为")
+    }
+
+    for ((_, subcommand) in command.subcommands) {
+        checkCommandAction(subcommand)
+    }
+
+    command
 }

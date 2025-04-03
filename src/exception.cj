@@ -14,7 +14,6 @@ abstract class CliException <: Exception {
 
 // 非法参数异常
 class InvalidArgumentException <: CliException {
-
     public let msg: String
 
     public prop diplayMessage: String {
@@ -36,13 +35,13 @@ class InvalidArgumentException <: CliException {
         this.msg = errMessage.toString()
     }
 
-    public override func getClassName(): String { "InvalidArgumentException" }
+    public override func getClassName(): String {
+        "InvalidArgumentException"
+    }
 }
-
 
 // 缺少必选参数异常
 class MissingRequiredArgumentException <: CliException {
-    
     public let msg: String
 
     public prop diplayMessage: String {
@@ -65,12 +64,13 @@ class MissingRequiredArgumentException <: CliException {
         }
         this.msg = errMessage.toString()
     }
-    public override func getClassName(): String { "MissingRequiredArgumentException" }
+    public override func getClassName(): String {
+        "MissingRequiredArgumentException"
+    }
 }
 
 // 参数缺少值异常
 class MissingArgumentValueException <: CliException {
-
     public let msg: String
 
     public prop diplayMessage: String {
@@ -78,21 +78,22 @@ class MissingArgumentValueException <: CliException {
             this.msg
         }
     }
-    
+
     public init(arg: String) {
         super()
-        this.msg = if (arg.runes().count() == 1) { 
-            "错误: \"-${arg}\" 缺少参数值" 
-        } else { 
-            "错误: \"--${arg}\" 缺少参数值" 
+        this.msg = if (arg.runes().count() == 1) {
+            "错误: \"-${arg}\" 缺少参数值"
+        } else {
+            "错误: \"--${arg}\" 缺少参数值"
         }
     }
-    public override func getClassName(): String { "MissingArgumentValueException" }
+    public override func getClassName(): String {
+        "MissingArgumentValueException"
+    }
 }
 
 // 给SetTrue/SetFalse参数赋值异常
 class BoolArgumentAssignmentException <: CliException {
-    
     public let msg: String
 
     public prop diplayMessage: String {
@@ -100,14 +101,16 @@ class BoolArgumentAssignmentException <: CliException {
             this.msg
         }
     }
-    
+
     public init(name: String) {
         super()
-        this.msg = if (name.runes().count() == 1) { 
+        this.msg = if (name.runes().count() == 1) {
             "错误: 无法给 \"-${name}\" 赋值"
         } else {
             "错误: 无法给 \"--${name}\" 赋值"
         }
     }
-    public override func getClassName(): String { "BoolArgumentAssignmentException" }
+    public override func getClassName(): String {
+        "BoolArgumentAssignmentException"
+    }
 }

@@ -6,7 +6,6 @@ import std.env.{getCommandLine, exit}
 import std.sort.sort
 
 func inputMatch(command: Command): Unit {
-    checkCommandAction(command)
     // Note: 0是命令名
     let inputArgs = getCommandLine()[1..]
 
@@ -19,16 +18,6 @@ func inputMatch(command: Command): Unit {
     }
 
     commandExec(targetCommand, args)
-}
-
-// 异常: NoneValueException
-func checkCommandAction(command: Command): Unit {
-    if (let None <- command._action) {
-        throw NoneValueException("${command.name} 命令没有设置对应行为")
-    }
-    for ((_, sub) in command.subcommands) {
-        checkCommandAction(sub)
-    }
 }
 
 func inputArgsParser(inputArgs: Array<String>): ArgsParser {
@@ -129,7 +118,8 @@ func getArgs(command: Command, _args: HashMap<String, ArrayList<Option<InputArg>
 }
 
 // 异常: InvalidArgumentException
-func argLongShortCombine(command: Command, _args: HashMap<String, ArrayList<Option<InputArg>>>): HashMap<String, ArrayList<Option<InputArg>>> {
+func argLongShortCombine(command: Command, _args: HashMap<String, ArrayList<Option<InputArg>>>): HashMap<String,
+    ArrayList<Option<InputArg>>> {
     let args = HashMap<String, ArrayList<Option<InputArg>>>()
 
     for (v in command.args.values()) {
@@ -175,7 +165,7 @@ func argActionCheck(command: Command, arg: HashMap<String, ArrayList<Option<Inpu
             match (t._action) {
                 // SetTrue SetFalse 需要全为无参数
                 case ArgAction.SetTrue | ArgAction.SetFalse =>
-                    if (value.iterator().filterMap{i => i}.count() != 0) { 
+                    if (value.iterator().filterMap {i => i}.count() != 0) {
                         throw BoolArgumentAssignmentException(name)
                     }
 
@@ -194,18 +184,19 @@ func argActionCheck(command: Command, arg: HashMap<String, ArrayList<Option<Inpu
                 //     exit(0)
 
                 // 其他类型的参数需要全部有数值
-                case _ => 
-                    if (value.iterator().filterMap{i => i}.count() != value.size) {
+                case _ =>
+                    if (value.iterator().filterMap {i => i}.count() != value.size) {
                         throw MissingArgumentValueException(name)
                     }
-                    resultArgs.add(name, value.iterator().filterMap{i => i} |> collectArrayList)
+                    resultArgs.add(name, value.iterator().filterMap {i => i} |> collectArrayList)
             }
         }
     }
     resultArgs
 }
 
-func setPositionalArgs(command: Command, args: HashMap<String, ArrayList<InputArg>>, positionalArgs: Array<InputArg>): HashMap<String, ArrayList<InputArg>> {
+func setPositionalArgs(command: Command, args: HashMap<String, ArrayList<InputArg>>, positionalArgs: Array<InputArg>): HashMap<String,
+    ArrayList<InputArg>> {
     let argNames = command
         .args
         .values()
@@ -228,13 +219,16 @@ func setPositionalArgs(command: Command, args: HashMap<String, ArrayList<InputAr
 
     for (v in args.values()) {
         // Hack: 规避sort的按容量而不是实际大小排序的问题
-        sort(v[0..v.size], by: {
-            k, v => if (k.index > v.index) {
-                Ordering.GT
-            } else {
-                Ordering.LT
+        sort(
+            v[0..v.size],
+            by: {
+                k, v => if (k.index > v.index) {
+                    Ordering.GT
+                } else {
+                    Ordering.LT
+                }
             }
-        })
+        )
         // sort(v, key: ({i => i.index}))
     }
 

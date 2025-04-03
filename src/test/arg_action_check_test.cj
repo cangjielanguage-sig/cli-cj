@@ -3,7 +3,8 @@ protected package cli.test
 import std.unittest.testmacro.{Test, TestCase, Expect, ExpectThrows}
 import std.collection.{HashMap, ArrayList}
 import std.argopt.ArgumentParseException
-import cli.{argActionCheck, Command, Arg, ArgAction, InputArg, MissingArgumentValueException, BoolArgumentAssignmentException, MissingArgumentValueException, BoolArgumentAssignmentException, MissingArgumentValueException, BoolArgumentAssignmentException}
+import cli.{argActionCheck, Command, Arg, ArgAction, InputArg, MissingArgumentValueException, 
+    BoolArgumentAssignmentException}
 
 @Test
 class ArgActionCheckTest {
