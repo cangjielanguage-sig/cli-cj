@@ -8,7 +8,7 @@ public class Arg {
     var _help = None<String>
     var _short = None<Rune>
     var _action = ArgAction.Set
-    var _isRequire = false
+    var _isRequired = false
     let value = ArrayList<String>()
 
     /* ID同时作为长参数, 长参数默认启用
@@ -50,13 +50,8 @@ public class Arg {
     }
 
     public func required(required: Bool): This {
-        this._isRequire = required
+        this._isRequired = required
 
-        this
-    }
-
-    public func required(): This {
-        this._isRequire = true
         this
     }
 

@@ -28,7 +28,7 @@ public class Command {
             case None =>
                 this.args.add(arg.name, arg)
 
-                if (arg._isRequire) {
+                if (arg._isRequired) {
                     this.requireArgs.add(arg.name)
                 }
 
