@@ -86,7 +86,7 @@ cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
             .usage("mycli greet --name <name>")
             .arg(Arg("name")
                 .help("要问候的名字")
-                .isRequire(true))
+                .required())
             .action { argMatch =>
                 let name = argMatch.getString("name")
                 println("你好, ${name}!")
@@ -124,7 +124,7 @@ cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
                 .usage("mycli greet --name <name>") // 子命令 usage
                 .arg(Arg("name")
                     .help("要问候的名字")
-                    .isRequire(true))
+                    .required())
                 .action { argMatch =>
                     let name = argMatch.getString("name")
                     println("你好, ${name}!")
@@ -173,7 +173,8 @@ cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
 *   **`.group(group: String)`:** 将参数分配给帮助输出中的特定组（默认为 "Options"）。
 *   **`.defaultValue<T>(value: T)` / `.defaultValue<T>(value: Iterable<T>)`:** 如果用户未提供参数，则为其设置默认值。支持单个值和可迭代对象，用于可以接受多个值的参数。
 *   **`.help(help: String)`:** 设置参数的描述，显示在帮助信息中。
-*   **`.isRequire(isRequire: Bool)`:** 将参数标记为必需。如果缺少必需参数，CLI 将显示错误。
+*   **`.required(required: Bool)`:** 将参数标记为是否必需。如果缺少必需参数，CLI 将显示错误。
+    *   **`.required()`:** 同`.required(required: Bool)`，但是直接将参数标记为必需。
 *   **`.action(action: ArgAction)`:** 设置参数的动作类型。可用的动作有：
     *   **`ArgAction.Set` (默认):** 将参数的值设置为提供的输入。
     *   **`ArgAction.SetTrue`:** 当标志存在时，将参数的值设置为 `true`，否则设置为 `false`。对于没有值的布尔标志非常有用（例如，`--verbose`）。
@@ -188,7 +189,7 @@ cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
 *   **`args.tryGet<T>(name: String): Option<T>`:** 尝试获取具有给定名称的参数的值，类型为 `T`，如果找不到参数或无法解析，则返回 `None`。
 *   **`args.getArray<T>(name: String): Array<T>`:** 获取具有给定名称的参数的所有值，类型为 `T` 的数组。对于具有 `ArgAction.Append` 或默认值为列表的参数很有用。
 *   **`args.tryGetArray<T>(name: String): Option<Array<T>>`:** 尝试获取所有值作为数组，如果找不到参数或任何值无法解析，则返回 `None`。
-*   **`args.isEnable(name: String): Bool`:** 检查标志参数（例如，带有 `ArgAction.SetTrue` 或 `ArgAction.SetFalse` 的参数）是否已启用（在命令行上存在）。
+*   **`args.isEnabled(name: String): Bool`:** 检查标志参数（例如，带有 `ArgAction.SetTrue` 或 `ArgAction.SetFalse` 的参数）是否已启用（在命令行上存在）。
 *   **`args.getString(name: String): String`:** 获取参数值作为 String。如果未找到，则抛出错误。
 *   **`args.tryGetString(name: String): Option<String>`:** 尝试获取参数值作为 String，如果未找到，则返回 `None`。
 *   **`args.getStringArray(name: String): Array<String>`:** 获取所有参数值作为 String 数组。
@@ -238,14 +239,14 @@ func createFileCountCommand(): Command {
         .usage("mytool file count --filepath <filepath> [--words]")
         .arg(Arg("filepath")
             .help("文件路径")
-            .isRequire(true))
+            .required())
         .arg(Arg("words")
             .short(r'w')
             .action(ArgAction.SetTrue)
             .help("计算字数而不是行数"))
         .action {args =>
             let filepath = args.getString("filepath")
-            let countWords = args.isEnable("words")
+            let countWords = args.isEnabled("words")
 
             println("正在处理文件: ${filepath}")
             if (countWords) {
@@ -276,7 +277,7 @@ func createNetworkPingCommand(): Command {
         .usage("mytool network ping --host <host> [--count <count>]")
         .arg(Arg("host") // 链式添加参数
             .help("要 ping 的主机名或 IP 地址")
-            .isRequire(true))
+            .required())
         .arg(Arg("count")    // 链式添加参数
             .short(r'c')
             .defaultValue(4)
@@ -297,7 +298,7 @@ main(): Unit {
         .usage("mytool network ping --host <host> [--count <count>]")
         .arg(Arg("host") // 链式添加参数
             .help("要 ping 的主机名或 IP 地址")
-            .isRequire(true))
+            .required())
         .arg(Arg("count")    // 链式添加参数
             .short(r'c')
             .defaultValue(4)
