@@ -86,7 +86,7 @@ cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
             .usage("mycli greet --name <name>")
             .arg(Arg("name")
                 .help("要问候的名字")
-                .required())
+                .required(true))
             .action { argMatch =>
                 let name = argMatch.getString("name")
                 println("你好, ${name}!")
@@ -124,7 +124,7 @@ cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
                 .usage("mycli greet --name <name>") // 子命令 usage
                 .arg(Arg("name")
                     .help("要问候的名字")
-                    .required())
+                    .required(true))
                 .action { argMatch =>
                     let name = argMatch.getString("name")
                     println("你好, ${name}!")
@@ -174,7 +174,6 @@ cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
 *   **`.defaultValue<T>(value: T)` / `.defaultValue<T>(value: Iterable<T>)`:** 如果用户未提供参数，则为其设置默认值。支持单个值和可迭代对象，用于可以接受多个值的参数。
 *   **`.help(help: String)`:** 设置参数的描述，显示在帮助信息中。
 *   **`.required(required: Bool)`:** 将参数标记为是否必需。如果缺少必需参数，CLI 将显示错误。
-    *   **`.required()`:** 同`.required(required: Bool)`，但是直接将参数标记为必需。
 *   **`.action(action: ArgAction)`:** 设置参数的动作类型。可用的动作有：
     *   **`ArgAction.Set` (默认):** 将参数的值设置为提供的输入。
     *   **`ArgAction.SetTrue`:** 当标志存在时，将参数的值设置为 `true`，否则设置为 `false`。对于没有值的布尔标志非常有用（例如，`--verbose`）。
@@ -239,7 +238,7 @@ func createFileCountCommand(): Command {
         .usage("mytool file count --filepath <filepath> [--words]")
         .arg(Arg("filepath")
             .help("文件路径")
-            .required())
+            .required(true))
         .arg(Arg("words")
             .short(r'w')
             .action(ArgAction.SetTrue)
@@ -277,7 +276,7 @@ func createNetworkPingCommand(): Command {
         .usage("mytool network ping --host <host> [--count <count>]")
         .arg(Arg("host") // 链式添加参数
             .help("要 ping 的主机名或 IP 地址")
-            .required())
+            .required(true))
         .arg(Arg("count")    // 链式添加参数
             .short(r'c')
             .defaultValue(4)
@@ -298,7 +297,7 @@ main(): Unit {
         .usage("mytool network ping --host <host> [--count <count>]")
         .arg(Arg("host") // 链式添加参数
             .help("要 ping 的主机名或 IP 地址")
-            .required())
+            .required(true))
         .arg(Arg("count")    // 链式添加参数
             .short(r'c')
             .defaultValue(4)
