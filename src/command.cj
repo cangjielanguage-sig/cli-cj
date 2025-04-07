@@ -10,6 +10,7 @@ public class Command {
     var _usage = None<String>
     var _help = None<String>
     var _action = None<(ArgMatch) -> Unit>
+    var maxSubcommandOrArgSize = 0
     // Note: i64方便output转换为空格数量
     var _ident = 2i64
     var _helpIdent = 6i64
@@ -37,6 +38,17 @@ public class Command {
                 }
         }
 
+        let totalArgNameSize = arg.name.size + match (arg._short) {
+            // Note, 以下格式name之前长度为6: -<short>, --<name>
+            case Some(_) => 6
+            // Note, 以下格式name之前长度为2: --<name>
+            case None => 2
+        }
+
+        if (totalArgNameSize > this.maxSubcommandOrArgSize) {
+            this.maxSubcommandOrArgSize = totalArgNameSize
+        }
+
         this
     }
 
@@ -45,6 +57,10 @@ public class Command {
         match (this.subcommands.get(subcommand.name)) {
             case Some(t) => throw IllegalArgumentException("重复定义: ${subcommand.name}")
             case None => this.subcommands.add(subcommand.name, subcommand)
+        }
+
+        if (subcommand.name.size > this.maxSubcommandOrArgSize) {
+            this.maxSubcommandOrArgSize = subcommand.name.size
         }
 
         this
