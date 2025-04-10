@@ -4,20 +4,22 @@ import std.convert.Parsable
 import std.collection.{ArrayList, HashMap}
 
 public class Arg {
+    let name: String
     var _group = "Options"
     var _help = None<String>
-    var _short = None<Rune>
+    var _short = None<String>
     var _action = ArgAction.Set
     var _isRequired = false
     let value = ArrayList<String>()
 
     /* ID同时作为长参数, 长参数默认启用
        默认参数调用行为: Set */
-    public Arg(let name: String) {
+    public Arg(name: String) {
+        this.name = "--" + name
     }
 
     public func short(short: Rune): This {
-        this._short = Some(short)
+        this._short = Some(String([r'-', short]))
 
         this
     }
