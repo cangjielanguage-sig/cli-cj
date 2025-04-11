@@ -9,11 +9,11 @@ class ArgMatchTest {
     @TestCase
     func testSingleGet(): Unit {
         let input = [
-            ("name", ["user1", "user2"]),
-            ("flag1", ["true"]),
-            ("flag2", ["false"]),
-            ("flag3", ["-1"]),
-            ("flag4", ["1"])
+            ("--name", ["user1", "user2"]),
+            ("--flag1", ["true"]),
+            ("--flag2", ["false"]),
+            ("--flag3", ["-1"]),
+            ("--flag4", ["1"])
         ]
         let argMatch = ArgMatch(HashMap(input))
         // 已存在的选项
@@ -49,11 +49,11 @@ class ArgMatchTest {
     @TestCase
     func testMultiGet(): Unit {
         let input = [
-            ("name", ["user1", "user2", "user3"]),
-            ("flag1", ["true", "false"]),
-            ("flag2", ["a", "b", "c"]),
-            ("flag3", ["-1", "0.3", "0"]),
-            ("flag4", ["1"])
+            ("--name", ["user1", "user2", "user3"]),
+            ("--flag1", ["true", "false"]),
+            ("--flag2", ["a", "b", "c"]),
+            ("--flag3", ["-1", "0.3", "0"]),
+            ("--flag4", ["1"])
         ]
         let argMatch = ArgMatch(HashMap(input))
         // 已存在的选项

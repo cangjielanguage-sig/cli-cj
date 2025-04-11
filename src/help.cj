@@ -85,10 +85,11 @@ func getCommandArgs(command: Command, helpPrinter: ArrayList<String>) {
 
                 let shortAndLong = StringBuilder()
                 if (let Some(x) <- i._short) {
-                    "-${x}, " |> shortAndLong.append
+                    // Note, arg现在自带-或者--
+                    "${x}, " |> shortAndLong.append
                 }
 
-                "--${i.name}" |> shortAndLong.append
+                "${i.name}" |> shortAndLong.append
                 // Note: 实现上下帮助信息对齐
                 shortAndLong.toString().padEnd(command.maxSubcommandOrArgSize) |> data.append
 

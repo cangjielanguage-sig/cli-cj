@@ -21,61 +21,90 @@ func inputMatch(command: Command): Unit {
 }
 
 func inputArgsParser(inputArgs: Array<String>): ArgsParser {
+    let iter = inputArgs.iterator().enumerate().peekable()
     let subcommands = ArrayList<InputArg>()
     let positionalArgs = ArrayList<InputArg>()
     let args = HashMap<String, ArrayList<Option<InputArg>>>()
-    var isArgs = false
-    var i = 0
+    var isArg = false
 
-    while (i < inputArgs.size) { // cjlint-ignore !G.FUN.01
-        let value = inputArgs[i]
+    while (let Some((index, _inputArg)) <- iter.next()) {
+        let inputArg = match (_inputArg.startsWith("-")) {
+            case true where _inputArg.startsWith("--") =>
+                // Note, 忽略"--"
+                if (_inputArg.size == 2) {
+                    continue
+                } else {
+                    _inputArg
+                }
+            case true where _inputArg.size > 2 =>
+                let shortRunes = _inputArg.toRuneArray()[1..]
 
-        if (value.startsWith("-")) {
-            isArgs = true
+                for (v in shortRunes[..shortRunes.size - 1]) {
+                    let argName = "-" + v.toString()
 
-            let flag = if (value.startsWith("--")) {
-                value[2..]
-            } else {
-                let shortRunes = value.toRuneArray()[1..]
-                let shortCount = shortRunes.size
-                for (j in 0..shortCount - 1) {
-                    let str = shortRunes[j].toString()
-                    match (args.get(str)) {
-                        case None => args.add(str, ArrayList([None<InputArg>]))
-                        case Some(v) => v.add(None)
+                    match (args.get(argName)) {
+                        case None => args.add(argName, ArrayList([None<InputArg>]))
+                        case Some(t) => t.add(None)
                     }
                 }
-                shortRunes.last?.toString() ?? ""
-            }
 
-            // 检查下一个元素是否存在且不是flag
-            if (i + 1 < inputArgs.size && !inputArgs[i + 1].startsWith("-")) {
-                // 有参数值
-                let nextValue = inputArgs[i + 1]
-                match (args.get(flag)) {
-                    case Some(t) => t.add(InputArg(nextValue, i + 1))
-                    case None => args.add(flag, ArrayList([Some(InputArg(nextValue, i + 1))]))
+                "-" + (shortRunes.last?.toString() ?? "")
+            case true =>
+                isArg = true
+                _inputArg
+            case false =>
+                if (isArg == true) {
+                    positionalArgs.add(InputArg(_inputArg, index))
+                } else {
+                    subcommands.add(InputArg(_inputArg, index))
                 }
-                i += 2 // 跳过已处理的参数值
-            } else {
-                // 没有参数值
-                match (args.get(flag)) {
-                    case None => args.add(flag, ArrayList([None<InputArg>]))
-                    case Some(v) => v.add(None)
-                }
-                i += 1
-            }
-        } else {
-            if (!isArgs) {
-                subcommands.add(InputArg(value, i))
-            } else {
-                positionalArgs.add(InputArg(value, i))
-            }
-            i += 1
+
+                continue
+        }
+
+        let value = match (iter.peek()) {
+            case Some((i, v)) where !v.startsWith("-") =>
+                iter.next()
+                InputArg(v, i)
+            case _ => None<InputArg>
+        }
+
+        match (args.get(inputArg)) {
+            case None => args.add(inputArg, ArrayList([value]))
+            case Some(v) => v.add(value)
         }
     }
 
     ArgsParser(subcommands.toArray(), positionalArgs.toArray(), args)
+}
+
+class Peekable<T> <: Iterator<T> {
+    private var peeked = None<T>
+
+    Peekable(private let iter: Iterator<T>) {}
+
+    func peek() {
+        if (this.peeked.isNone()) {
+            this.peeked = this.iter.next()
+        }
+
+        this.peeked
+    }
+
+    public func next() {
+        match (peeked) {
+            case Some(t) =>
+                this.peeked = this.iter.next()
+                t
+            case None => this.iter.next()
+        }
+    }
+}
+
+extend<T> Iterator<T> {
+    func peekable() {
+        Peekable(this)
+    }
 }
 
 func inputArgsAnalyze(command: Command, argsParser: ArgsParser) {

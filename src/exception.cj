@@ -26,11 +26,7 @@ class InvalidArgumentException <: CliException {
         super()
         let errMessage = StringBuilder("错误: 无效的选项:")
         for (arg in args) {
-            if (arg.runes().count() == 1) {
-                errMessage.append(" \"-${arg}\"")
-            } else {
-                errMessage.append(" \"--${arg}\"")
-            }
+            errMessage.append(" \"${arg}\"")
         }
         this.msg = errMessage.toString()
     }
@@ -56,14 +52,11 @@ class MissingRequiredArgumentException <: CliException {
         let missing = ArrayList<String>(target)
         missing.removeIf(input.contains)
         for (arg in missing) {
-            if (arg.runes().count() == 1) {
-                errMessage.append(" \"-${arg}\"")
-            } else {
-                errMessage.append(" \"--${arg}\"")
-            }
+            errMessage.append(" \"${arg}\"")
         }
         this.msg = errMessage.toString()
     }
+
     public override func getClassName(): String {
         "MissingRequiredArgumentException"
     }
@@ -81,12 +74,9 @@ class MissingArgumentValueException <: CliException {
 
     public init(arg: String) {
         super()
-        this.msg = if (arg.runes().count() == 1) {
-            "错误: \"-${arg}\" 缺少参数值"
-        } else {
-            "错误: \"--${arg}\" 缺少参数值"
-        }
+        this.msg = "错误: \"${arg}\" 缺少参数值"
     }
+
     public override func getClassName(): String {
         "MissingArgumentValueException"
     }
@@ -104,12 +94,9 @@ class BoolArgumentAssignmentException <: CliException {
 
     public init(name: String) {
         super()
-        this.msg = if (name.runes().count() == 1) {
-            "错误: 无法给 \"-${name}\" 赋值"
-        } else {
-            "错误: 无法给 \"--${name}\" 赋值"
-        }
+        this.msg = "错误: 无法给 \"${name}\" 赋值"
     }
+
     public override func getClassName(): String {
         "BoolArgumentAssignmentException"
     }
