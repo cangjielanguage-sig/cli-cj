@@ -49,9 +49,7 @@ func inputArgsParser(inputArgs: Array<String>): ArgsParser {
                 }
 
                 "-" + (shortRunes.last?.toString() ?? "")
-            case true =>
-                isArg = true
-                _inputArg
+            case true => _inputArg
             case false =>
                 if (isArg == true) {
                     positionalArgs.add(InputArg(_inputArg, index))
@@ -61,6 +59,8 @@ func inputArgsParser(inputArgs: Array<String>): ArgsParser {
 
                 continue
         }
+
+        isArg = true
 
         let value = match (iter.peek()) {
             case Some((i, v)) where !v.startsWith("-") =>

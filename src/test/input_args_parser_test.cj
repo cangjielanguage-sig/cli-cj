@@ -240,7 +240,6 @@ class InputArgsParserTest {
     @TestCase
     func testSubcommandWithPositionalAfterOptions(): Unit {
         let parser = inputArgsParser(["npm", "install", "--save-dev", "lodash", "express"])
-        // Bug, 不知道为啥不过
         @Expect(parser.subcommands, [
             InputArg("npm", 0),
             InputArg("install", 1)
@@ -279,7 +278,6 @@ class InputArgsParserTest {
     func testPositionalArgsAfterOption(): Unit {
         let parser = inputArgsParser(["cmd", "--flag", "value", "pos1", "pos2"])
 
-        // Bug, 不知道为啥不过
         @Expect(parser.subcommands, [
             InputArg("cmd", 0)
         ])
