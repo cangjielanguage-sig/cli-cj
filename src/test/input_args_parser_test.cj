@@ -121,8 +121,7 @@ class InputArgsParserTest {
         @Expect(parser.args, HashMap([
             ("-", ArrayList<Option<InputArg>>([InputArg("standalone", 1)]))
         ]))
-        // Bug, 无法编译
-        // @Expect(parser.positionalArgs, ArrayList<String>(["double-hyphen"]))
+        @Expect(parser.positionalArgs, [InputArg("double-hyphen", 3)])
     }
 
     @TestCase

@@ -45,7 +45,7 @@ public class Command {
             case None => 2
         }
 
-        if (totalArgNameSize > this.maxSubcommandOrArgSize) {
+        if (this.maxSubcommandOrArgSize < totalArgNameSize) {
             this.maxSubcommandOrArgSize = totalArgNameSize
         }
 

@@ -1,6 +1,6 @@
 package cli
 
-import std.collection.{ArrayList, HashMap, collectArray, collectArrayList, all}
+import std.collection.{ArrayList, HashMap, collectArray, collectArrayList}
 import std.argopt.ArgumentParseException
 import std.env.{getCommandLine, exit}
 import std.sort.sort
@@ -51,7 +51,7 @@ func inputArgsParser(inputArgs: Array<String>): ArgsParser {
                 "-" + (shortRunes.last?.toString() ?? "")
             case true => _inputArg
             case false =>
-                if (isArg == true) {
+                if (isArg) {
                     positionalArgs.add(InputArg(_inputArg, index))
                 } else {
                     subcommands.add(InputArg(_inputArg, index))
@@ -91,7 +91,7 @@ class Peekable<T> <: Iterator<T> {
         this.peeked
     }
 
-    public func next() {
+    public func next(): Option<T> {
         match (peeked) {
             case Some(t) =>
                 this.peeked = this.iter.next()
@@ -119,7 +119,7 @@ func inputArgsAnalyze(command: Command, argsParser: ArgsParser) {
 }
 
 func targetCommandMatch(command: Command, userCommands: Array<InputArg>): (Command, Array<InputArg>) {
-    if (userCommands.size > 0) {
+    if (!userCommands.isEmpty()) {
         match (command.subcommands.get(userCommands[0].name)) {
             case None => (command, userCommands.toArray())
             case Some(t) => targetCommandMatch(t, userCommands[1..])
@@ -182,6 +182,7 @@ func argLongShortCombine(command: Command, _args: HashMap<String, ArrayList<Opti
 // 异常: BoolArgumentAssignmentException, MissingArgumentValueException
 func argActionCheck(command: Command, arg: HashMap<String, ArrayList<Option<InputArg>>>): HashMap<String, ArrayList<InputArg>> {
     let resultArgs = HashMap<String, ArrayList<InputArg>>()
+
     for ((name, value) in arg) {
         // Hack, 等编译器问题修复后, 更改实现方法
         if (name == "help") {
@@ -194,7 +195,7 @@ func argActionCheck(command: Command, arg: HashMap<String, ArrayList<Option<Inpu
             match (t._action) {
                 // SetTrue SetFalse 需要全为无参数
                 case ArgAction.SetTrue | ArgAction.SetFalse =>
-                    if (value.iterator().filterMap {i => i}.count() != 0) {
+                    if (value.iterator().any {i => i.isSome()}) {
                         throw BoolArgumentAssignmentException(name)
                     }
 
@@ -214,13 +215,15 @@ func argActionCheck(command: Command, arg: HashMap<String, ArrayList<Option<Inpu
 
                 // 其他类型的参数需要全部有数值
                 case _ =>
-                    if (value.iterator().filterMap {i => i}.count() != value.size) {
+                    if (value.iterator().any {i => i.isNone()}) {
                         throw MissingArgumentValueException(name)
                     }
+
                     resultArgs.add(name, value.iterator().filterMap {i => i} |> collectArrayList)
             }
         }
     }
+
     resultArgs
 }
 
@@ -230,13 +233,12 @@ func setPositionalArgs(command: Command, args: HashMap<String, ArrayList<InputAr
         .args
         .values()
         .iterator()
-        .filter {
-            i: Arg => match (i._action) {
-                case ArgAction.SetTrue | ArgAction.SetFalse => false
-                case _ => true
+        .filterMap { i =>
+            match (i._action) {
+                case ArgAction.SetTrue | ArgAction.SetFalse => None
+                case _ => i.name
             }
-        }
-        .map {i => i.name} |> collectArray
+        } |> collectArray
 
     for ((i, v) in positionalArgs.iterator().enumerate()) {
         let argName = argNames[i % argNames.size]
