@@ -87,11 +87,11 @@ public struct ArgMatch {
         IllegalArgumentException
         NoneValueException */
     public func get<T>(name: String): T where T <: Parsable<T> {
-        T.parse((this.args.get(name)?.last).flatten().getOrThrow())
+        T.parse((this.args.get("--" + name)?.last).flatten().getOrThrow())
     }
 
     public func tryGet<T>(name: String): Option<T> where T <: Parsable<T> {
-        match ((this.args.get(name)?.last).flatten()) {
+        match ((this.args.get("--" + name)?.last).flatten()) {
             case None => None
             case Some(t) => T.tryParse(t)
         }
@@ -103,7 +103,7 @@ public struct ArgMatch {
     public func getArray<T>(name: String): Array<T> where T <: Parsable<T> {
         let data = ArrayList<T>()
 
-        for (v in this.args.get(name).getOrThrow()) {
+        for (v in this.args.get("--" + name).getOrThrow()) {
             data.add(T.parse(v))
         }
 
@@ -111,7 +111,7 @@ public struct ArgMatch {
     }
 
     public func tryGetArray<T>(name: String): Option<Array<T>> where T <: Parsable<T> {
-        match (this.args.get(name)) {
+        match (this.args.get("--" + name)) {
             case None => None
             case Some(t) =>
                 let data = ArrayList<T>()
@@ -128,7 +128,7 @@ public struct ArgMatch {
     }
 
     public func isEnabled(name: String): Bool {
-        match (args.get(name)?.last) {
+        match (args.get("--" + name)?.last) {
             case Some(t) where t == "false" => false
             case Some(_) => true
             case None => false
@@ -138,19 +138,19 @@ public struct ArgMatch {
     // Hack, 以下函数都是为了规避不能给String扩展Parsable的问题
     // 异常: NoneValueException
     public func getString(name: String): String {
-        (this.args.get(name)?.last).flatten().getOrThrow()
+        (this.args.get("--" + name)?.last).flatten().getOrThrow()
     }
 
     public func tryGetString(name: String): Option<String> {
-        (this.args.get(name)?.last).flatten()
+        (this.args.get("--" + name)?.last).flatten()
     }
 
     // 异常: NoneValueException
     public func getStringArray(name: String): Array<String> {
-        this.args.get(name).getOrThrow()
+        this.args.get("--" + name).getOrThrow()
     }
 
     public func tryGetStringArray(name: String): Option<Array<String>> {
-        this.args.get(name)
+        this.args.get("--" + name)
     }
 }
