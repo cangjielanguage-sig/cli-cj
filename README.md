@@ -150,6 +150,9 @@ cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
     ./mycli greet --help
     ```
 
+### 帮助信息输出模板
+![示例图片](docs/images/帮助信息模板.png)
+
 ## 定义命令和子命令
 
 使用 `Command` 类来定义命令和子命令。
