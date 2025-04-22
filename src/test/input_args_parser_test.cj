@@ -1,6 +1,6 @@
-protected package cli.test
+internal package cli.test
 
-import std.unittest.testmacro.{Test, TestCase, Expect, ExpectThrows, Assert}
+import std.unittest.testmacro.{Test, TestCase, Expect}
 import std.collection.{ArrayList, HashMap}
 import cli.{inputArgsParser, InputArg}
 

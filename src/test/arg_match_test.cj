@@ -1,4 +1,4 @@
-protected package cli.test
+internal package cli.test
 
 import std.unittest.testmacro.{Test, TestCase, Expect, ExpectThrows}
 import std.collection.HashMap
