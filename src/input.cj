@@ -185,7 +185,7 @@ func argActionCheck(command: Command, arg: HashMap<String, ArrayList<Option<Inpu
 
     for ((name, value) in arg) {
         // Hack, 等编译器问题修复后, 更改实现方法
-        if (name == "help") {
+        if (name == "--help") {
             helpPrint(command) |> println
             exit(0)
         }
