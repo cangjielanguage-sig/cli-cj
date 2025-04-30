@@ -3,6 +3,7 @@ package cli
 import std.collection.{ArrayList, HashMap, collectArray, collectArrayList}
 import std.argopt.ArgumentParseException
 import std.env.{getCommandLine, exit}
+import std.deriving.*
 import std.sort.sort
 
 func inputMatch(command: Command): Unit {
@@ -288,14 +289,8 @@ struct ArgsParser {
         let args: HashMap<String, ArrayList<Option<InputArg>>>) {}
 }
 
-struct InputArg <: ToString & Equatable<InputArg> {
+// Note, 派生的ToString, Equatable是给测试代码使用
+@Derive[ToString, Equatable]
+struct InputArg {
     InputArg(let name: String, let index: Int64) {}
-
-    public func toString(): String {
-        "InputArgs{name=${name}, index=${index}}"
-    }
-
-    public operator func ==(that: InputArg): Bool {
-        name == that.name && index == that.index
-    }
 }
