@@ -250,18 +250,7 @@ func setPositionalArgs(command: Command, args: HashMap<String, ArrayList<InputAr
     }
 
     for (v in args.values()) {
-        // Hack: 规避sort的按容量而不是实际大小排序的问题
-        sort(
-            v[0..v.size],
-            by: {
-                k, v => if (k.index > v.index) {
-                    Ordering.GT
-                } else {
-                    Ordering.LT
-                }
-            }
-        )
-        // sort(v, key: ({i => i.index}))
+        sort(v, key: ({i => i.index}))
     }
 
     args
