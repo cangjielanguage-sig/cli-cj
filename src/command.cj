@@ -1,8 +1,7 @@
 package cli
 
 import std.collection.{HashMap, ArrayList}
-
-// Note, 该变量是为了help方面使用
+import std.env.getStdOut
 
 public class Command {
     var _group = "Commands"
@@ -15,7 +14,7 @@ public class Command {
     var _ident = 2i64
     var _helpIdent = 6i64
     // Hack, 当前版本使用Terminate(func)编译器报错, 暂时通过input开洞实现
-    let args = HashMap<String, Arg>([("help", Arg("help").action(SetTrue).help("打印帮助信息"))])
+    let args = HashMap<String, Arg>()
     let subcommands = HashMap<String, Command>()
     let requireArgs = ArrayList<String>()
     let setValueArgs = ArrayList<String>()
@@ -110,7 +109,7 @@ public class Command {
 
     // 开始获取终端输入
     public func build(): Unit {
-        this |> checkCommandAction |> inputMatch
+        this |> checkCommandAction |> addHelpArg |> inputMatch
     }
 }
 
@@ -125,4 +124,17 @@ func checkCommandAction(command: Command): Command {
     }
 
     command
+}
+
+// 增加help命令
+func addHelpArg(command: Command): Command {
+    for ((_, subcommand) in command.subcommands) {
+        addHelpArg(subcommand)
+    }
+
+    command.arg(
+        Arg("help").action(Terminate {
+            getStdOut().writeln(helpPrint(command))
+        }).help("打印帮助信息")
+    )
 }
