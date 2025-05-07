@@ -1,10 +1,13 @@
 package cli
 
 import std.collection.{ArrayList}
-import std.env.{getStdErr, exit}
+import std.env.{getStdOut, getStdErr, exit}
 
 func handleCliException(e: CliException): Nothing {
-    getStdErr().writeln(e.diplayMessage)
+    match (e) {
+        case ex: TerminationException => ex.f()
+        case _ => getStdErr().writeln(e.diplayMessage)
+    }
     exit(1)
 }
 
@@ -99,5 +102,25 @@ class BoolArgumentAssignmentException <: CliException {
 
     public override func getClassName(): String {
         "BoolArgumentAssignmentException"
+    }
+}
+
+// Terminate参数异常
+class TerminationException <: CliException {
+    public let f: () -> Unit
+    
+    public prop diplayMessage: String {
+        get() {
+            ""
+        }
+    }
+
+    public init(f: () -> Unit) {
+        super()
+        this.f = f
+    }
+
+    public override func getClassName(): String {
+        "TerminateArgException"
     }
 }
