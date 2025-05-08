@@ -3,8 +3,7 @@ internal package cli.test
 import std.unittest.testmacro.{Test, TestCase, Expect, ExpectThrows}
 import std.collection.{HashMap, ArrayList}
 import std.argopt.ArgumentParseException
-import cli.{argActionCheck, Command, Arg, ArgAction, InputArg, MissingArgumentValueException, 
-    BoolArgumentAssignmentException}
+import cli.{argActionCheck, Command, Arg, ArgAction, InputArg, MissingArgumentValueException}
 
 @Test
 class ArgActionCheckTest {
@@ -63,26 +62,6 @@ class ArgActionCheckTest {
         @Expect(result["--file"].size, 2)
         @Expect(result["--file"][0], InputArg("file1.txt", 1))
         @Expect(result["--file"][1], InputArg("file2.txt", 2))
-    }
-
-    //SetTrue 参数带值异常情况
-    @TestCase
-    func testSetTrueWithValueThrows(): Unit {
-        let InputArgs = HashMap([("--verbose", ArrayList<Option<InputArg>>([InputArg("bad", 1)]))])
-
-        @ExpectThrows[BoolArgumentAssignmentException](
-            argActionCheck(command, InputArgs)
-        )
-    }
-
-    //SetFalse 参数带值异常情况
-    @TestCase
-    func testSetFalseWithValueThrows(): Unit {
-        let InputArgs = HashMap([("--silent", ArrayList<Option<InputArg>>([InputArg("bad", 1)]))])
-
-        @ExpectThrows[BoolArgumentAssignmentException](
-            argActionCheck(command, InputArgs)
-        )
     }
 
     // Set 参数有空值异常情况

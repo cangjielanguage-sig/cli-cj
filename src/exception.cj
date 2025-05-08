@@ -81,23 +81,3 @@ class MissingArgumentValueException <: CliException {
         "MissingArgumentValueException"
     }
 }
-
-// 给SetTrue/SetFalse参数赋值异常
-class BoolArgumentAssignmentException <: CliException {
-    public let msg: String
-
-    public prop diplayMessage: String {
-        get() {
-            this.msg
-        }
-    }
-
-    public init(name: String) {
-        super()
-        this.msg = "错误: 无法给 \"${name}\" 赋值"
-    }
-
-    public override func getClassName(): String {
-        "BoolArgumentAssignmentException"
-    }
-}

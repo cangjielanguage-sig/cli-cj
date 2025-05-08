@@ -1,6 +1,6 @@
 package cli
 
-import std.collection.{ArrayList, HashMap, collectArray, collectArrayList}
+import std.collection.{ArrayList, HashMap, collectArray, collectArrayList, filterMap, forEach, flatten}
 import std.argopt.ArgumentParseException
 import std.env.{getCommandLine, exit}
 import std.deriving.*
@@ -134,9 +134,11 @@ func targetCommandMatch(command: Command, userCommands: Array<InputArg>): (Comma
 func getArgs(command: Command, _args: HashMap<String, ArrayList<Option<InputArg>>>, positionalArgs: Array<InputArg>) {
     let fullArgs = argLongShortCombine(command, _args)
 
+    let argPositionals = argPositionalArgs(command, fullArgs)
+
     let checkedArgs = argActionCheck(command, fullArgs)
 
-    let resultArgs = setPositionalArgs(command, checkedArgs, positionalArgs)
+    let resultArgs = setPositionalArgs(command, checkedArgs, positionalArgs.concat(argPositionals))
 
     if (!command.requireArgs.isEmpty()) {
         if (!resultArgs.keys().contains(all: command.requireArgs)) {
@@ -179,8 +181,25 @@ func argLongShortCombine(command: Command, _args: HashMap<String, ArrayList<Opti
     args
 }
 
+func argPositionalArgs(command: Command, _args: HashMap<String, ArrayList<Option<InputArg>>>): Array<InputArg> {
+    let positionals = ArrayList<InputArg>()
+
+    command.args |> filterMap { kv: (String, Arg) => 
+        match(kv[1]._action) {
+            case SetTrue | SetFalse => _args.get(kv[1].name)
+            case _ => None<ArrayList<Option<InputArg>>>
+        }
+    } |> flatten |> forEach { optInputArg => 
+        if (let Some(i) <- optInputArg ) {
+            positionals.add(i)
+        }
+    }
+
+    positionals.toArray()
+}
+
 // 因为这一步就把SetTrue和SetFalse处理完了，所以Option<InputArg>就没有存在的必要了
-// 异常: BoolArgumentAssignmentException, MissingArgumentValueException
+// 异常: MissingArgumentValueException
 func argActionCheck(command: Command, arg: HashMap<String, ArrayList<Option<InputArg>>>): HashMap<String, ArrayList<InputArg>> {
     let resultArgs = HashMap<String, ArrayList<InputArg>>()
 
@@ -194,12 +213,8 @@ func argActionCheck(command: Command, arg: HashMap<String, ArrayList<Option<Inpu
         // Note: 因为在上个阶段已经验证过参数是否存在，实际上该函数一定进入
         if (let Some(t) <- command.args.get(name)) {
             match (t._action) {
-                // SetTrue SetFalse 需要全为无参数
+                // SetTrue SetFalse 的参数已加入位置参数
                 case ArgAction.SetTrue | ArgAction.SetFalse =>
-                    if (value.iterator().any {i => i.isSome()}) {
-                        throw BoolArgumentAssignmentException(name)
-                    }
-
                     if (let ArgAction.SetTrue <- t._action) {
                         resultArgs.add(name, ArrayList(Array<InputArg>(value.size, repeat: InputArg("true", 0))))
                     } else {
