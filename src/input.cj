@@ -185,12 +185,6 @@ func argActionCheck(command: Command, arg: HashMap<String, ArrayList<Option<Inpu
     let resultArgs = HashMap<String, ArrayList<InputArg>>()
 
     for ((name, value) in arg) {
-        // Hack, 等编译器问题修复后, 更改实现方法
-        if (name == "--help") {
-            helpPrint(command) |> println
-            exit(0)
-        }
-
         // Note: 因为在上个阶段已经验证过参数是否存在，实际上该函数一定进入
         if (let Some(t) <- command.args.get(name)) {
             match (t._action) {
@@ -205,15 +199,8 @@ func argActionCheck(command: Command, arg: HashMap<String, ArrayList<Option<Inpu
                     } else {
                         resultArgs.add(name, ArrayList(Array<InputArg>(value.size, repeat: InputArg("false", 0))))
                     }
-                // Bug, 编译器无法通过, 暂时禁用
-                // case ArgAction.Terminate(f) =>
-                //     if (name == "help") {
-                //         currentCommand = Some(command)
-                //     }
-
-                //     f()
-                //     exit(0)
-
+                // Terminate 直接通过异常中断
+                case ArgAction.Terminate(f) => throw TerminationException(f)
                 // 其他类型的参数需要全部有数值
                 case _ =>
                     if (value.iterator().any {i => i.isNone()}) {
