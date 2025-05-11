@@ -1,10 +1,13 @@
 package cli
 
 import std.collection.{ArrayList}
-import std.env.{getStdErr, exit}
+import std.env.{getStdOut, getStdErr, exit}
 
 func handleCliException(e: CliException): Nothing {
-    getStdErr().writeln(e.diplayMessage)
+    match (e) {
+        case ex: TerminationException => ex.f()
+        case _ => getStdErr().writeln(e.diplayMessage)
+    }
     exit(1)
 }
 
