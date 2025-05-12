@@ -84,3 +84,23 @@ class MissingArgumentValueException <: CliException {
         "MissingArgumentValueException"
     }
 }
+
+// Terminate参数异常
+class TerminationException <: CliException {
+    public let f: () -> Unit
+    
+    public prop diplayMessage: String {
+        get() {
+            ""
+        }
+    }
+
+    public init(f: () -> Unit) {
+        super()
+        this.f = f
+    }
+
+    public override func getClassName(): String {
+        "TerminateArgException"
+    }
+}
