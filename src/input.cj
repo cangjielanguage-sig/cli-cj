@@ -134,11 +134,9 @@ func targetCommandMatch(command: Command, userCommands: Array<InputArg>): (Comma
 func getArgs(command: Command, _args: HashMap<String, ArrayList<Option<InputArg>>>, positionalArgs: Array<InputArg>) {
     let fullArgs = argLongShortCombine(command, _args)
 
-    let argPositionals = argPositionalArgs(command, fullArgs)
+    let (checkedArgs, _positionalArgs) = argActionExec(command, fullArgs)
 
-    let checkedArgs = argActionCheck(command, fullArgs)
-
-    let resultArgs = setPositionalArgs(command, checkedArgs, positionalArgs.concat(argPositionals))
+    let resultArgs = setPositionalArgs(command, checkedArgs, positionalArgs.concat(_positionalArgs))
 
     if (!command.requireArgs.isEmpty()) {
         if (!resultArgs.keys().contains(all: command.requireArgs)) {
@@ -181,39 +179,35 @@ func argLongShortCombine(command: Command, _args: HashMap<String, ArrayList<Opti
     args
 }
 
-func argPositionalArgs(command: Command, _args: HashMap<String, ArrayList<Option<InputArg>>>): Array<InputArg> {
-    let positionals = ArrayList<InputArg>()
-
-    command.args |> filterMap { kv: (String, Arg) => 
-        match(kv[1]._action) {
-            case SetTrue | SetFalse => _args.get(kv[1].name)
-            case _ => None<ArrayList<Option<InputArg>>>
-        }
-    } |> flatten |> forEach { optInputArg => 
-        if (let Some(i) <- optInputArg ) {
-            positionals.add(i)
-        }
-    }
-
-    positionals.toArray()
-}
-
 // 因为这一步就把SetTrue和SetFalse处理完了，所以Option<InputArg>就没有存在的必要了
 // 异常: MissingArgumentValueException
-func argActionCheck(command: Command, arg: HashMap<String, ArrayList<Option<InputArg>>>): HashMap<String, ArrayList<InputArg>> {
+func argActionExec(command: Command, arg: HashMap<String, ArrayList<Option<InputArg>>>): (HashMap<String, ArrayList<InputArg>>, Array<InputArg>) {
     let resultArgs = HashMap<String, ArrayList<InputArg>>()
+    let positionalArgs = ArrayList<InputArg>()
 
     for ((name, value) in arg) {
         // Note: 因为在上个阶段已经验证过参数是否存在，实际上该函数一定进入
         if (let Some(t) <- command.args.get(name)) {
             match (t._action) {
-                // SetTrue SetFalse 的参数已加入位置参数
                 case ArgAction.SetTrue | ArgAction.SetFalse =>
-                    if (let ArgAction.SetTrue <- t._action) {
-                        resultArgs.add(name, ArrayList(Array<InputArg>(value.size, repeat: InputArg("true", 0))))
-                    } else {
-                        resultArgs.add(name, ArrayList(Array<InputArg>(value.size, repeat: InputArg("false", 0))))
+                // Note, 当前SetTrue/SetFalse类型参数, 用户调用时传入的数值, 会被推进位置参数中, 不算入调用次数
+                // 因此创建该变量来统计实际的参数调用次数
+                    var actuallyCallSize = 0
+
+                    for (i in value) {
+                        match (i) {
+                            case Some(t) => t |> positionalArgs.add
+                            case None => actuallyCallSize++
+                        }
                     }
+
+                    let data = if (let ArgAction.SetTrue <- t._action) {
+                        "true"
+                    } else {
+                        "false"
+                    }
+
+                    resultArgs.add(name, ArrayList(Array<InputArg>(actuallyCallSize, repeat: InputArg(data, 0))))
                 // Terminate 直接通过异常中断
                 case ArgAction.Terminate(f) => throw TerminationException(f)
                 // 其他类型的参数需要全部有数值
@@ -227,7 +221,7 @@ func argActionCheck(command: Command, arg: HashMap<String, ArrayList<Option<Inpu
         }
     }
 
-    resultArgs
+    (resultArgs, positionalArgs.toArray())
 }
 
 func setPositionalArgs(command: Command, args: HashMap<String, ArrayList<InputArg>>, positionalArgs: Array<InputArg>): HashMap<String,
@@ -236,8 +230,8 @@ func setPositionalArgs(command: Command, args: HashMap<String, ArrayList<InputAr
         .args
         .values()
         .iterator()
-        .filterMap { i =>
-            match (i._action) {
+        .filterMap {
+            i => match (i._action) {
                 case ArgAction.SetTrue | ArgAction.SetFalse => None
                 case _ => i.name
             }
