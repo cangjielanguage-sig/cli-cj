@@ -3,7 +3,7 @@ internal package cli.test
 import std.unittest.testmacro.{Test, TestCase, Expect, ExpectThrows}
 import std.collection.{HashMap, ArrayList}
 import std.argopt.ArgumentParseException
-import cli.{argActionCheck, Command, Arg, ArgAction, InputArg, MissingArgumentValueException}
+import cli.{argActionExec, Command, Arg, ArgAction, InputArg, MissingArgumentValueException}
 
 @Test
 class ArgActionCheckTest {
@@ -16,14 +16,31 @@ class ArgActionCheckTest {
     // SetTrue 参数正常情况
     @TestCase
     func testSetTrueAction(): Unit {
-        let InputArgs = HashMap([("--verbose", ArrayList<Option<InputArg>>([None, None])) // 多个无值参数
-            ])
+        // 多个无值参数
+        let InputArgs = HashMap([("--verbose", ArrayList<Option<InputArg>>([None, None]))])
 
-        let result = argActionCheck(command, InputArgs)
+        let (result, _) = argActionExec(command, InputArgs)
 
         @Expect(result.size, 1)
         @Expect(result["--verbose"].size, 2)
         @Expect(result["--verbose"].iterator().all { i => i.name == "true" })
+    }
+
+    // SetTrue 参数跟随数值情况
+    @TestCase
+    func testSetTrueWithValuesAction(): Unit {
+        let InputArgs = HashMap(
+            // 同时包含多个有值和无值参数
+            [("--verbose", ArrayList<Option<InputArg>>([None, None, InputArg("a", 3), InputArg("b", 4)]))])
+
+        let (result, positionArgs) = argActionExec(command, InputArgs)
+
+        @Expect(result.size, 1)
+        @Expect(result["--verbose"].size, 2)
+        @Expect(result["--verbose"].iterator().all { i => i.name == "true" })
+
+        @Expect(positionArgs.size, 2)
+        @Expect(positionArgs, [InputArg("a", 3), InputArg("b", 4)])
     }
 
     // SetFalse 参数正常情况
@@ -31,11 +48,26 @@ class ArgActionCheckTest {
     func testSetFalseAction(): Unit {
         let InputArgs = HashMap([("--silent", ArrayList<Option<InputArg>>([None]))])
 
-        let result = argActionCheck(command, InputArgs)
+        let (result, _) = argActionExec(command, InputArgs)
 
         @Expect(result.size, 1)
         @Expect(result["--silent"].size, 1)
         @Expect(result["--silent"].iterator().all { i => i.name == "false" })
+    }
+
+    // SetFalse 参数跟随情况
+    @TestCase
+    func testSetFalseWithValuesAction(): Unit {
+        let InputArgs = HashMap([("--silent", ArrayList<Option<InputArg>>([None, InputArg("a", 2)]))])
+
+        let (result, positionArgs) = argActionExec(command, InputArgs)
+
+        @Expect(result.size, 1)
+        @Expect(result["--silent"].size, 1)
+        @Expect(result["--silent"].iterator().all { i => i.name == "false" })
+
+        @Expect(positionArgs.size, 1)
+        @Expect(positionArgs, [InputArg("a", 2)])
     }
 
     // Set 参数正常情况
@@ -43,7 +75,7 @@ class ArgActionCheckTest {
     func testSetAction(): Unit {
         let InputArgs = HashMap([("--output", ArrayList<Option<InputArg>>([InputArg("file.txt", 1)]))])
 
-        let result = argActionCheck(command, InputArgs)
+        let (result, _) = argActionExec(command, InputArgs)
 
         @Expect(result.size, 1)
         @Expect(result["--output"].size, 1)
@@ -56,7 +88,7 @@ class ArgActionCheckTest {
         let InputArgs = HashMap(
             [("--file", ArrayList<Option<InputArg>>([InputArg("file1.txt", 1), InputArg("file2.txt", 2)]))])
 
-        let result = argActionCheck(command, InputArgs)
+        let (result, _) = argActionExec(command, InputArgs)
 
         @Expect(result.size, 1)
         @Expect(result["--file"].size, 2)
@@ -70,7 +102,7 @@ class ArgActionCheckTest {
         let InputArgs = HashMap([("--output", ArrayList<Option<InputArg>>([None, InputArg("out1.txt", 2)]))])
 
         @ExpectThrows[MissingArgumentValueException](
-            argActionCheck(command, InputArgs)
+            argActionExec(command, InputArgs)
         )
     }
 
@@ -80,7 +112,7 @@ class ArgActionCheckTest {
         let InputArgs = HashMap([("--file", ArrayList<Option<InputArg>>([None, InputArg("file1.txt", 2)]))])
 
         @ExpectThrows[MissingArgumentValueException](
-            argActionCheck(command, InputArgs)
+            argActionExec(command, InputArgs)
         )
     }
 
@@ -96,7 +128,7 @@ class ArgActionCheckTest {
             ]
         )
 
-        let result = argActionCheck(command, InputArgs)
+        let (result, _) = argActionExec(command, InputArgs)
 
         @Expect(result.size, 4)
 

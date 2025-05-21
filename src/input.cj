@@ -1,13 +1,13 @@
 package cli
 
-import std.collection.{ArrayList, HashMap, collectArray, collectArrayList, filterMap, forEach, flatten}
+import std.collection.{ArrayList, HashMap, collectArray, collectArrayList}
 import std.argopt.ArgumentParseException
-import std.env.{getCommandLine, exit}
+import std.env.getCommandLine
 import std.deriving.*
 import std.sort.sort
 
 func inputMatch(command: Command): Unit {
-    // Note: 0是命令名
+    // 0是命令名
     let inputArgs = getCommandLine()[1..]
 
     let argsParser = inputArgsParser(inputArgs)
@@ -31,12 +31,13 @@ func inputArgsParser(inputArgs: Array<String>): ArgsParser {
     while (let Some((index, _inputArg)) <- iter.next()) {
         let inputArg = match (_inputArg.startsWith("-")) {
             case true where _inputArg.startsWith("--") =>
-                // Note, 忽略"--"
+                // 忽略单独只有"--"的输入
                 if (_inputArg.size == 2) {
                     continue
                 } else {
                     _inputArg
                 }
+            // 合并短选项
             case true where _inputArg.size > 2 =>
                 let shortRunes = _inputArg.toRuneArray()[1..]
 
@@ -134,19 +135,15 @@ func targetCommandMatch(command: Command, userCommands: Array<InputArg>): (Comma
 func getArgs(command: Command, _args: HashMap<String, ArrayList<Option<InputArg>>>, positionalArgs: Array<InputArg>) {
     let fullArgs = argLongShortCombine(command, _args)
 
-    let argPositionals = argPositionalArgs(command, fullArgs)
+    let (checkedArgs, _positionalArgs) = argActionExec(command, fullArgs)
 
-    let checkedArgs = argActionCheck(command, fullArgs)
+    let finalArgs = setPositionalArgs(command, checkedArgs, positionalArgs.concat(_positionalArgs))
 
-    let resultArgs = setPositionalArgs(command, checkedArgs, positionalArgs.concat(argPositionals))
-
-    if (!command.requireArgs.isEmpty()) {
-        if (!resultArgs.keys().contains(all: command.requireArgs)) {
-            throw MissingRequiredArgumentException(resultArgs.keys().toArray(), command.requireArgs.toArray())
-        }
+    if (!finalArgs.keys().contains(all: command.requireArgs)) {
+        throw MissingRequiredArgumentException(finalArgs.keys().toArray(), command.requireArgs.toArray())
     }
 
-    resultArgs
+    finalArgs
 }
 
 // 异常: InvalidArgumentException
@@ -157,7 +154,6 @@ func argLongShortCombine(command: Command, _args: HashMap<String, ArrayList<Opti
     for (v in command.args.values()) {
         let longNameArgs = _args.remove(v.name)
 
-        // 短选项已定义才从_args里面找
         let shortNameArgs = if (let Some(s) <- v._short) {
             _args.remove(s.toString())
         } else {
@@ -165,10 +161,14 @@ func argLongShortCombine(command: Command, _args: HashMap<String, ArrayList<Opti
         }
 
         match ((longNameArgs, shortNameArgs)) {
-            case (None, None) => () // 长短选项都不存在
-            case (Some(long), None) => args.add(v.name, long) // 只存在长选项
-            case (None, Some(short)) => args.add(v.name, short) // 只存在短选项
-            case (Some(long), Some(short)) => // 同时存在
+            // 长短选项都不存在
+            case (None, None) => ()
+            // 只存在长选项
+            case (Some(long), None) => args.add(v.name, long)
+            // 只存在短选项
+            case (None, Some(short)) => args.add(v.name, short)
+            // 长短选项同时存在
+            case (Some(long), Some(short)) =>
                 args.add(v.name, long)
                 args[v.name].add(all: short)
         }
@@ -181,39 +181,36 @@ func argLongShortCombine(command: Command, _args: HashMap<String, ArrayList<Opti
     args
 }
 
-func argPositionalArgs(command: Command, _args: HashMap<String, ArrayList<Option<InputArg>>>): Array<InputArg> {
-    let positionals = ArrayList<InputArg>()
-
-    command.args |> filterMap { kv: (String, Arg) => 
-        match(kv[1]._action) {
-            case SetTrue | SetFalse => _args.get(kv[1].name)
-            case _ => None<ArrayList<Option<InputArg>>>
-        }
-    } |> flatten |> forEach { optInputArg => 
-        if (let Some(i) <- optInputArg ) {
-            positionals.add(i)
-        }
-    }
-
-    positionals.toArray()
-}
-
 // 因为这一步就把SetTrue和SetFalse处理完了，所以Option<InputArg>就没有存在的必要了
 // 异常: MissingArgumentValueException
-func argActionCheck(command: Command, arg: HashMap<String, ArrayList<Option<InputArg>>>): HashMap<String, ArrayList<InputArg>> {
+func argActionExec(command: Command, arg: HashMap<String, ArrayList<Option<InputArg>>>): (HashMap<String, ArrayList<InputArg>>, 
+    Array<InputArg>) {
     let resultArgs = HashMap<String, ArrayList<InputArg>>()
+    let positionalArgs = ArrayList<InputArg>()
 
     for ((name, value) in arg) {
-        // Note: 因为在上个阶段已经验证过参数是否存在，实际上该函数一定进入
+        // 因为在上个阶段已经验证过参数是否存在，实际上该函数一定进入
         if (let Some(t) <- command.args.get(name)) {
             match (t._action) {
-                // SetTrue SetFalse 的参数已加入位置参数
                 case ArgAction.SetTrue | ArgAction.SetFalse =>
-                    if (let ArgAction.SetTrue <- t._action) {
-                        resultArgs.add(name, ArrayList(Array<InputArg>(value.size, repeat: InputArg("true", 0))))
-                    } else {
-                        resultArgs.add(name, ArrayList(Array<InputArg>(value.size, repeat: InputArg("false", 0))))
+                    // 当前SetTrue/SetFalse类型参数, 用户调用时传入的数值, 会被推进位置参数中, 不算入调用次数
+                    // 因此创建该变量来统计实际的参数调用次数
+                    var actuallyCallSize = 0
+
+                    for (i in value) {
+                        match (i) {
+                            case Some(t) => t |> positionalArgs.add
+                            case None => actuallyCallSize++
+                        }
                     }
+
+                    let data = if (let ArgAction.SetTrue <- t._action) {
+                        "true"
+                    } else {
+                        "false"
+                    }
+
+                    resultArgs.add(name, ArrayList(Array<InputArg>(actuallyCallSize, repeat: InputArg(data, 0))))
                 // Terminate 直接通过异常中断
                 case ArgAction.Terminate(f) => throw TerminationException(f)
                 // 其他类型的参数需要全部有数值
@@ -227,7 +224,7 @@ func argActionCheck(command: Command, arg: HashMap<String, ArrayList<Option<Inpu
         }
     }
 
-    resultArgs
+    (resultArgs, positionalArgs.toArray())
 }
 
 func setPositionalArgs(command: Command, args: HashMap<String, ArrayList<InputArg>>, positionalArgs: Array<InputArg>): HashMap<String,
@@ -236,8 +233,8 @@ func setPositionalArgs(command: Command, args: HashMap<String, ArrayList<InputAr
         .args
         .values()
         .iterator()
-        .filterMap { i =>
-            match (i._action) {
+        .filterMap {
+            i => match (i._action) {
                 case ArgAction.SetTrue | ArgAction.SetFalse => None
                 case _ => i.name
             }
@@ -267,7 +264,7 @@ func commandExec(command: Command, _args: HashMap<String, ArrayList<InputArg>>) 
 
     if (!command.setValueArgs.isEmpty()) {
         for (v in command.setValueArgs) {
-            // Note, 能进setValueArgs说明一定设了默认值
+            // 能进setValueArgs说明一定设了默认值
             args.addIfAbsent(v, (command.args.get(v)?.value.toArray()).getOrThrow())
         }
     }
@@ -280,7 +277,7 @@ struct ArgsParser {
         let args: HashMap<String, ArrayList<Option<InputArg>>>) {}
 }
 
-// Note, 派生的ToString, Equatable是给测试代码使用
+// 派生的ToString, Equatable是给测试代码使用
 @Derive[ToString, Equatable]
 struct InputArg {
     InputArg(let name: String, let index: Int64) {}

@@ -8,6 +8,7 @@ func handleCliException(e: CliException): Nothing {
         case ex: TerminationException => ex.f()
         case _ => getStdErr().writeln(e.diplayMessage)
     }
+
     exit(1)
 }
 
@@ -88,7 +89,7 @@ class MissingArgumentValueException <: CliException {
 // Terminate参数异常
 class TerminationException <: CliException {
     public let f: () -> Unit
-    
+
     public prop diplayMessage: String {
         get() {
             ""
