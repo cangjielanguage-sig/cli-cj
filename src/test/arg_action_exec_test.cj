@@ -16,8 +16,8 @@ class ArgActionCheckTest {
     // SetTrue 参数正常情况
     @TestCase
     func testSetTrueAction(): Unit {
-        let InputArgs = HashMap([("--verbose", ArrayList<Option<InputArg>>([None, None])) // 多个无值参数
-            ])
+        // 多个无值参数
+        let InputArgs = HashMap([("--verbose", ArrayList<Option<InputArg>>([None, None]))])
 
         let (result, _) = argActionExec(command, InputArgs)
 
@@ -29,8 +29,9 @@ class ArgActionCheckTest {
     // SetTrue 参数跟随数值情况
     @TestCase
     func testSetTrueWithValuesAction(): Unit {
-        let InputArgs = HashMap([("--verbose", ArrayList<Option<InputArg>>([None, None, InputArg("a", 3), InputArg("b", 4)])) // 同时包含多个有值和无值参数
-            ])
+        let InputArgs = HashMap(
+            // 同时包含多个有值和无值参数
+            [("--verbose", ArrayList<Option<InputArg>>([None, None, InputArg("a", 3), InputArg("b", 4)]))])
 
         let (result, positionArgs) = argActionExec(command, InputArgs)
 

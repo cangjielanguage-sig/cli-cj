@@ -47,6 +47,7 @@ func getCommandSubcommands(command: Command, helpPrinter: ArrayList<String>) {
             for ((n, i) in v.iterator().enumerate()) {
                 Array(command._ident, repeat: " ") |> data.append
 
+                // 实现上下帮助信息对齐, 下方args同理
                 i.name.padEnd(command.maxSubcommandOrArgSize) |> data.append
 
                 Array(command._helpIdent, repeat: " ") |> data.append
@@ -85,12 +86,11 @@ func getCommandArgs(command: Command, helpPrinter: ArrayList<String>) {
 
                 let shortAndLong = StringBuilder()
                 if (let Some(x) <- i._short) {
-                    // Note, arg现在自带-或者--
+                    // arg现在自带-或者--
                     "${x}, " |> shortAndLong.append
                 }
 
                 "${i.name}" |> shortAndLong.append
-                // Note: 实现上下帮助信息对齐
                 shortAndLong.toString().padEnd(command.maxSubcommandOrArgSize) |> data.append
 
                 Array(command._helpIdent, repeat: " ") |> data.append

@@ -3,6 +3,7 @@ package cli
 import std.convert.Parsable
 import std.collection.{ArrayList, HashMap}
 
+// Hack, 当前为了解决单字符长命令(比如"--a")的问题, 所有的Arg名字都会默认加上"-"或"--", 应该有更好的处理方式
 public class Arg {
     let name: String
     var _group = "Options"

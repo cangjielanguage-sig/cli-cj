@@ -10,10 +10,9 @@ public class Command {
     var _help = None<String>
     var _action = None<(ArgMatch) -> Unit>
     var maxSubcommandOrArgSize = 0
-    // Note: i64方便output转换为空格数量
+    // i64方便output转换为空格数量
     var _ident = 2i64
     var _helpIdent = 6i64
-    // Hack, 当前版本使用Terminate(func)编译器报错, 暂时通过input开洞实现
     let args = HashMap<String, Arg>()
     let subcommands = HashMap<String, Command>()
     let requireArgs = ArrayList<String>()
@@ -38,7 +37,7 @@ public class Command {
         }
 
         let totalArgNameSize = arg.name.size + match (arg._short) {
-            // Note, 若有短选项, 则留4位空格长度给它, 没有则为0
+            // 若有短选项, 则留4位空格长度给它, 没有则为0
             // 具体格式: -<short>, --<name>
             case Some(_) => 4
             case None => 0
@@ -107,7 +106,6 @@ public class Command {
         this
     }
 
-    // 开始获取终端输入
     public func build(): Unit {
         this |> checkCommandAction |> addHelpArg |> inputMatch
     }
@@ -126,15 +124,12 @@ func checkCommandAction(command: Command): Command {
     command
 }
 
-// 增加help命令
 func addHelpArg(command: Command): Command {
     for ((_, subcommand) in command.subcommands) {
         addHelpArg(subcommand)
     }
 
-    command.arg(
-        Arg("help").action(Terminate {
-            getStdOut().writeln(helpPrint(command))
-        }).help("打印帮助信息")
-    )
+    command.arg(Arg("help").action(Terminate {
+        getStdOut().writeln(helpPrint(command))
+    }).help("打印帮助信息"))
 }
