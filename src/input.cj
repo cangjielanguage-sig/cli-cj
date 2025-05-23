@@ -235,7 +235,7 @@ func setPositionalArgs(command: Command, args: HashMap<String, ArrayList<InputAr
         .iterator()
         .filterMap {
             i => match (i._action) {
-                case ArgAction.SetTrue | ArgAction.SetFalse => None
+                case ArgAction.SetTrue | ArgAction.SetFalse | ArgAction.Terminate(_) => None
                 case _ => i.name
             }
         } |> collectArray
