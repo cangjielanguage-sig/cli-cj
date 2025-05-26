@@ -146,16 +146,17 @@ func getArgs(command: Command, _args: HashMap<String, ArrayList<Option<InputArg>
     finalArgs
 }
 
+// 通过该函数后, args只留下无前缀长参数名
 // 异常: InvalidArgumentException
 func argLongShortCombine(command: Command, _args: HashMap<String, ArrayList<Option<InputArg>>>): HashMap<String,
     ArrayList<Option<InputArg>>> {
     let args = HashMap<String, ArrayList<Option<InputArg>>>()
 
     for (v in command.args.values()) {
-        let longNameArgs = _args.remove(v.name)
+        let longNameArgs = _args.remove("--" + v.name)
 
         let shortNameArgs = if (let Some(s) <- v._short) {
-            _args.remove(s.toString())
+            _args.remove("-" + s)
         } else {
             None<ArrayList<Option<InputArg>>>
         }
