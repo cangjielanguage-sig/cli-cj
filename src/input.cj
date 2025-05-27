@@ -146,33 +146,35 @@ func getArgs(command: Command, _args: HashMap<String, ArrayList<Option<InputArg>
     finalArgs
 }
 
+// 通过该函数后, args只留下无前缀长参数名
 // 异常: InvalidArgumentException
 func argLongShortCombine(command: Command, _args: HashMap<String, ArrayList<Option<InputArg>>>): HashMap<String,
     ArrayList<Option<InputArg>>> {
+    let hitArgs = ArrayList<String>()
     let args = HashMap<String, ArrayList<Option<InputArg>>>()
 
-    for (v in command.args.values()) {
-        let longNameArgs = _args.remove(v.name)
+    // 到该步时, args里只剩下长短选项, 下面代码只需处理这两种情况
+    for ((name, value) in _args) {
+        if (name.startsWith("--") && command.args.get(name[2..]).isSome()) {
+            match (args.get(name[2..])) {
+                case Some(t) => t.add(all: value)
+                case None => args.add(name[2..], value)
+            }
 
-        let shortNameArgs = if (let Some(s) <- v._short) {
-            _args.remove(s.toString())
-        } else {
-            None<ArrayList<Option<InputArg>>>
+            hitArgs.add(name)
         }
 
-        match ((longNameArgs, shortNameArgs)) {
-            // 长短选项都不存在
-            case (None, None) => ()
-            // 只存在长选项
-            case (Some(long), None) => args.add(v.name, long)
-            // 只存在短选项
-            case (None, Some(short)) => args.add(v.name, short)
-            // 长短选项同时存在
-            case (Some(long), Some(short)) =>
-                args.add(v.name, long)
-                args[v.name].add(all: short)
+        if (let Some(t) <- command.shortArgNames.get(name[1..])) {
+            match (args.get(t)) {
+                case Some(x) => x.add(all: value)
+                case None => args.add(t, value)
+            }
+
+            hitArgs.add(name)
         }
     }
+
+    _args.remove(all: hitArgs)
 
     if (!_args.isEmpty()) {
         throw InvalidArgumentException(_args.keys().toArray())

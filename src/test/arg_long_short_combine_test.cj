@@ -14,8 +14,8 @@ class ArgLongShortCombineTest {
         let result = argLongShortCombine(command, inputArgs)
 
         @Expect(result.size, 1)
-        @Expect(result["--output"].size, 1)
-        @Expect(result["--output"], ArrayList<Option<InputArg>>([InputArg("file.txt", 1)]))
+        @Expect(result["output"].size, 1)
+        @Expect(result["output"], ArrayList<Option<InputArg>>([InputArg("file.txt", 1)]))
     }
 
     @TestCase
@@ -26,7 +26,7 @@ class ArgLongShortCombineTest {
         let result = argLongShortCombine(command, inputArgs)
 
         @Expect(result.size, 1)
-        @Expect(result["--output"], ArrayList<Option<InputArg>>([InputArg("file.txt", 1)]))
+        @Expect(result["output"], ArrayList<Option<InputArg>>([InputArg("file.txt", 1)]))
     }
 
     @TestCase
@@ -38,7 +38,7 @@ class ArgLongShortCombineTest {
         let result = argLongShortCombine(command, inputArgs)
 
         @Expect(result.size, 1)
-        @Expect(result["--verbose"], ArrayList<Option<InputArg>>([None, None]))
+        @Expect(result["verbose"], ArrayList<Option<InputArg>>([None, None]))
     }
 
     @TestCase
@@ -76,7 +76,7 @@ class ArgLongShortCombineTest {
 
         let result = argLongShortCombine(command, inputArgs)
 
-        @Expect(result["--level"], ArrayList<Option<InputArg>>([
+        @Expect(result["level"], ArrayList<Option<InputArg>>([
             InputArg("1", 1),
             InputArg("2", 3),
             InputArg("3", 5)

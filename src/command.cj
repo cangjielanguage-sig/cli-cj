@@ -15,6 +15,7 @@ public class Command {
     var _helpIdent = 6i64
     let args = HashMap<String, Arg>()
     let subcommands = HashMap<String, Command>()
+    let shortArgNames = HashMap<String, String>()
     let requireArgs = ArrayList<String>()
     let setValueArgs = ArrayList<String>()
 
@@ -34,6 +35,13 @@ public class Command {
                 if (!arg.value.isEmpty()) {
                     this.setValueArgs.add(arg.name)
                 }
+        }
+
+        if (let Some(t) <- arg._short) {
+            match (shortArgNames.get(t)) {
+                case Some(_) => throw IllegalArgumentException("短选项重复定义: ${t}")
+                case None => shortArgNames.add(t, arg.name)
+            }
         }
 
         let totalArgNameSize = arg.name.size + match (arg._short) {
