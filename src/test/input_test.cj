@@ -1,8 +1,9 @@
 internal package cli.test
 
-import std.unittest.testmacro.{Test, TestCase, Expect}
+import std.unittest.testmacro.{Test, TestCase, Expect, ExpectThrows}
 import std.collection.{ArrayList, HashMap}
-import cli.{inputArgsParser, InputArg}
+import cli.{inputArgsParser, InputArg, ArgMatch, Command, argLongShortCombine, Arg, argActionExec, ArgAction}
+import cli.{MissingArgumentValueException, InvalidArgumentException}
 
 @Test
 class InputArgsParserTest {
@@ -335,6 +336,312 @@ class InputArgsParserTest {
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap([
             ("--force", ArrayList<Option<InputArg>>([None])) // 无值选项
+        ]))
+    }
+}
+
+@Test
+class ArgMatchTest {
+    @TestCase
+    func testSingleGet(): Unit {
+        let input = [
+            ("name", ["user1", "user2"]),
+            ("flag1", ["true"]),
+            ("flag2", ["false"]),
+            ("flag3", ["-1"]),
+            ("flag4", ["1"])
+        ]
+        let argMatch = ArgMatch(HashMap(input))
+        // 已存在的选项
+        @Expect(argMatch.getString("name"), "user2")
+        @Expect(argMatch.isEnabled("flag1"), true)
+        @Expect(argMatch.isEnabled("flag2"), false)
+        @Expect(argMatch.get<Int64>("flag3"), -1)
+        @Expect(argMatch.get<Int64>("flag4"), 1)
+
+        // 不存在的选项
+        @ExpectThrows[NoneValueException](
+            argMatch.get<Int64>("age")
+        )
+        @ExpectThrows[NoneValueException](
+            argMatch.getString("age")
+        )
+
+        // 解析失败的选项
+        @ExpectThrows[IllegalArgumentException](
+            argMatch.get<Int64>("flag1")
+        )
+        @ExpectThrows[IllegalArgumentException](
+            argMatch.get<Rune>("flag2")
+        )
+        @ExpectThrows[IllegalArgumentException](
+            argMatch.get<UInt8>("flag3")
+        )
+        @ExpectThrows[IllegalArgumentException](
+            argMatch.get<Bool>("flag4")
+        )
+    }
+
+    @TestCase
+    func testMultiGet(): Unit {
+        let input = [
+            ("name", ["user1", "user2", "user3"]),
+            ("flag1", ["true", "false"]),
+            ("flag2", ["a", "b", "c"]),
+            ("flag3", ["-1", "0.3", "0"]),
+            ("flag4", ["1"])
+        ]
+        let argMatch = ArgMatch(HashMap(input))
+        // 已存在的选项
+        @Expect(argMatch.getStringArray("name"), ["user1", "user2", "user3"])
+        @Expect(argMatch.getArray<Bool>("flag1"), [true, false])
+        @Expect(argMatch.getStringArray("flag2"), ["a", "b", "c"])
+        @Expect(argMatch.getArray<Float64>("flag3"), [-1.0, 0.3, 0.0])
+        @Expect(argMatch.getArray<Int64>("flag4"), [1])
+
+        // 不存在的选项
+        @ExpectThrows[NoneValueException](
+            argMatch.getStringArray("age")
+        )
+        @ExpectThrows[NoneValueException](
+            argMatch.getArray<Bool>("age")
+        )
+
+        // 解析失败的选项
+        @ExpectThrows[IllegalArgumentException](
+            argMatch.getArray<Int64>("flag1")
+        )
+        @ExpectThrows[IllegalArgumentException](
+            argMatch.getArray<Rune>("flag2")
+        )
+        @ExpectThrows[IllegalArgumentException](
+            argMatch.getArray<UInt8>("flag3")
+        )
+        @ExpectThrows[IllegalArgumentException](
+            argMatch.getArray<Bool>("flag4")
+        )
+    }
+}
+
+@Test
+class ArgActionExecTest {
+    let command = Command("test")
+        .arg(Arg("verbose").action(SetTrue)) // 无值参数
+        .arg(Arg("silent").action(SetFalse)) // 无值参数
+        .arg(Arg("output").action(Set)) // 需要值的参数
+        .arg(Arg("file").action(Append)) // 需要值的参数
+
+    // SetTrue 参数正常情况
+    @TestCase
+    func testSetTrueAction(): Unit {
+        // 多个无值参数
+        let InputArgs = HashMap([("verbose", ArrayList<Option<InputArg>>([None, None]))])
+
+        let (result, _) = argActionExec(command, InputArgs)
+
+        @Expect(result.size, 1)
+        @Expect(result["verbose"].size, 2)
+        @Expect(result["verbose"].iterator().all { i => i.name == "true" })
+    }
+
+    // SetTrue 参数跟随数值情况
+    @TestCase
+    func testSetTrueWithValuesAction(): Unit {
+        let InputArgs = HashMap(
+            // 同时包含多个有值和无值参数
+            [("verbose", ArrayList<Option<InputArg>>([None, None, InputArg("a", 3), InputArg("b", 4)]
+            ))])
+
+        let (result, positionArgs) = argActionExec(command, InputArgs)
+
+        @Expect(result.size, 1)
+        @Expect(result["verbose"].size, 2)
+        @Expect(result["verbose"].iterator().all { i => i.name == "true" })
+
+        @Expect(positionArgs.size, 2)
+        @Expect(positionArgs, [InputArg("a", 3), InputArg("b", 4)])
+    }
+
+    // SetFalse 参数正常情况
+    @TestCase
+    func testSetFalseAction(): Unit {
+        let InputArgs = HashMap([("silent", ArrayList<Option<InputArg>>([None]))])
+
+        let (result, _) = argActionExec(command, InputArgs)
+
+        @Expect(result.size, 1)
+        @Expect(result["silent"].size, 1)
+        @Expect(result["silent"].iterator().all { i => i.name == "false" })
+    }
+
+    // SetFalse 参数跟随情况
+    @TestCase
+    func testSetFalseWithValuesAction(): Unit {
+        let InputArgs = HashMap([("silent", ArrayList<Option<InputArg>>([None, InputArg("a", 2)]))])
+
+        let (result, positionArgs) = argActionExec(command, InputArgs)
+
+        @Expect(result.size, 1)
+        @Expect(result["silent"].size, 1)
+        @Expect(result["silent"].iterator().all { i => i.name == "false" })
+
+        @Expect(positionArgs.size, 1)
+        @Expect(positionArgs, [InputArg("a", 2)])
+    }
+
+    // Set 参数正常情况
+    @TestCase
+    func testSetAction(): Unit {
+        let InputArgs = HashMap([("output", ArrayList<Option<InputArg>>([InputArg("file.txt", 1)]))])
+
+        let (result, _) = argActionExec(command, InputArgs)
+
+        @Expect(result.size, 1)
+        @Expect(result["output"].size, 1)
+        @Expect(result["output"][0], InputArg("file.txt", 1))
+    }
+
+    // Append 参数正常情况
+    @TestCase
+    func testAppendAction(): Unit {
+        let InputArgs = HashMap(
+            [("file", ArrayList<Option<InputArg>>([InputArg("file1.txt", 1), InputArg("file2.txt", 2)]))])
+
+        let (result, _) = argActionExec(command, InputArgs)
+
+        @Expect(result.size, 1)
+        @Expect(result["file"].size, 2)
+        @Expect(result["file"][0], InputArg("file1.txt", 1))
+        @Expect(result["file"][1], InputArg("file2.txt", 2))
+    }
+
+    // Set 参数有空值异常情况
+    @TestCase
+    func testSetWithoutValueThrows(): Unit {
+        let InputArgs = HashMap([("output", ArrayList<Option<InputArg>>([None, InputArg("out1.txt", 2)]))])
+
+        @ExpectThrows[MissingArgumentValueException](
+            argActionExec(command, InputArgs)
+        )
+    }
+
+    // Append 参数有空值异常情况
+    @TestCase
+    func testAppendWithoutValueThrows(): Unit {
+        let InputArgs = HashMap([("file", ArrayList<Option<InputArg>>([None, InputArg("file1.txt", 2)]))])
+
+        @ExpectThrows[MissingArgumentValueException](
+            argActionExec(command, InputArgs)
+        )
+    }
+
+    // 混合多种参数类型
+    @TestCase
+    func testMixedArgActions(): Unit {
+        let InputArgs = HashMap(
+            [
+                ("verbose", ArrayList<Option<InputArg>>([None])),
+                ("output", ArrayList<Option<InputArg>>([InputArg("out.txt", 1)])),
+                ("silent", ArrayList<Option<InputArg>>([None, None])),
+                ("file", ArrayList<Option<InputArg>>([InputArg("file1.txt", 3), InputArg("file2.txt", 5)]))
+            ]
+        )
+
+        let (result, _) = argActionExec(command, InputArgs)
+
+        @Expect(result.size, 4)
+
+        @Expect(result["verbose"].size, 1)
+        @Expect(result["verbose"].iterator().all { i => i.name == "true" })
+
+        @Expect(result["output"].size, 1)
+        @Expect(result["output"][0], InputArg("out.txt", 1))
+
+        @Expect(result["silent"].size, 2)
+        @Expect(result["silent"].iterator().all { i => i.name == "false" })
+
+        @Expect(result["file"].size, 2)
+        @Expect(result["file"][0], InputArg("file1.txt", 3))
+        @Expect(result["file"][1], InputArg("file2.txt", 5))
+    }
+}
+
+@Test
+class ArgLongShortCombineTest {
+    @TestCase
+    func testOnlyLongArgs(): Unit {
+        let command = Command("").arg(Arg("output"))
+        let inputArgs = HashMap([("--output", ArrayList<Option<InputArg>>([InputArg("file.txt", 1)]))])
+
+        let result = argLongShortCombine(command, inputArgs)
+
+        @Expect(result.size, 1)
+        @Expect(result["output"].size, 1)
+        @Expect(result["output"], ArrayList<Option<InputArg>>([InputArg("file.txt", 1)]))
+    }
+
+    @TestCase
+    func testOnlyShortArgs(): Unit {
+        let command = Command("").arg(Arg("output").short(r'o'))
+        let inputArgs = HashMap([("-o", ArrayList<Option<InputArg>>([InputArg("file.txt", 1)]))])
+
+        let result = argLongShortCombine(command, inputArgs)
+
+        @Expect(result.size, 1)
+        @Expect(result["output"], ArrayList<Option<InputArg>>([InputArg("file.txt", 1)]))
+    }
+
+    @TestCase
+    func testLongAndShortArgsCombined(): Unit {
+        let command = Command("").arg(Arg("verbose").short(r'v'))
+        let inputArgs = HashMap(
+            [("--verbose", ArrayList<Option<InputArg>>([None])), ("-v", ArrayList<Option<InputArg>>([None]))])
+
+        let result = argLongShortCombine(command, inputArgs)
+
+        @Expect(result.size, 1)
+        @Expect(result["verbose"], ArrayList<Option<InputArg>>([None, None]))
+    }
+
+    @TestCase
+    func testUndefinedArgsThrowsException(): Unit {
+        let command = Command("").arg(Arg("version").short(r'v'))
+        let inputArgs = HashMap(
+            [
+                ("--unknown", ArrayList<Option<InputArg>>([None])),
+                ("-v", ArrayList<Option<InputArg>>([None, None])),
+                ("--version", ArrayList<Option<InputArg>>([None]))
+            ]
+        )
+
+        @ExpectThrows[InvalidArgumentException](
+            argLongShortCombine(command, inputArgs)
+        )
+    }
+
+    @TestCase
+    func testEmptyInput(): Unit {
+        let command = Command("").arg(Arg("debug").short(r'd'))
+        let inputArgs = HashMap<String, ArrayList<Option<InputArg>>>()
+
+        let result = argLongShortCombine(command, inputArgs)
+
+        @Expect(result.isEmpty())
+    }
+
+    @TestCase
+    func testRepeatedLongAndShortArgs(): Unit {
+        let command = Command("").arg(Arg("level").short(r'l'))
+        let inputArgs = HashMap(
+            [("--level", ArrayList<Option<InputArg>>([InputArg("1", 1), InputArg("2", 3)])),
+                ("-l", ArrayList<Option<InputArg>>([InputArg("3", 5)]))])
+
+        let result = argLongShortCombine(command, inputArgs)
+
+        @Expect(result["level"], ArrayList<Option<InputArg>>([
+            InputArg("1", 1),
+            InputArg("2", 3),
+            InputArg("3", 5)
         ]))
     }
 }
