@@ -1,4 +1,12 @@
-# CLI-CJ
+<div align="center">
+<h1>CLI-CJ</h1>
+</div>
+
+<p align="center">
+<img alt="" src="https://img.shields.io/badge/release-v1.0.0-brightgreen" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/build-pass-brightgreen" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/license-MulanPSL 2.0-blue" style="display: inline-block;" />
+</p>
 
 ## 简介
 
@@ -317,3 +325,11 @@ main(): Unit {
         .build()
 }
 ```
+
+## 开源协议
+
+本项目在 [MulanPSL-2.0](./LICENSE) 协议下开源。
+
+## 鸣谢
+
+此程序在编写时参考了 [clap](https://github.com/clap-rs/clap) 的实现。
