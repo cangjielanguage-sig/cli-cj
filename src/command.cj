@@ -45,10 +45,10 @@ public class Command {
         }
 
         let totalArgNameSize = arg.name.size + match (arg._short) {
-            // 若有短选项, 则留4位空格长度给它, 没有则为0
+            // 若有短选项, 则留6位空格长度给它, 没有则为2
             // 具体格式: -<short>, --<name>
-            case Some(_) => 4
-            case None => 0
+            case Some(_) => 6
+            case None => 2
         }
 
         if (this.maxSubcommandOrArgSize < totalArgNameSize) {
