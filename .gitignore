@@ -1,6 +1,7 @@
 .cache/
 .vscode/
 .idea/
+.arts/
 .devbrain/
 *.macrocall
 target/
