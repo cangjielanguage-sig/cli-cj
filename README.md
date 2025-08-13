@@ -326,6 +326,10 @@ main(): Unit {
 }
 ```
 
+## 贡献指南
+
+欢迎任何形式的贡献，commit 风格信息参考[Conventional Commits（约定式提交规范）](https://www.conventionalcommits.org/zh-hans/v1.0.0/)。
+
 ## 开源协议
 
 本项目在 [MulanPSL-2.0](./LICENSE) 协议下开源。
