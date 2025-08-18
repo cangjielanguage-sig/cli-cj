@@ -449,8 +449,7 @@ class ArgActionExecTest {
     func testSetTrueWithValuesAction(): Unit {
         let InputArgs = HashMap(
             // 同时包含多个有值和无值参数
-            [("verbose", ArrayList<Option<InputArg>>([None, None, InputArg("a", 3), InputArg("b", 4)]
-            ))])
+            [("verbose", ArrayList<Option<InputArg>>([None, None, InputArg("a", 3), InputArg("b", 4)]))])
 
         let (result, positionArgs) = argActionExec(command, InputArgs)
 
