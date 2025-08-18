@@ -4,7 +4,6 @@ import std.convert.Parsable
 import std.collection.{ArrayList, HashMap}
 
 public class Arg {
-    let name: String
     var _group = "Options"
     var _help = None<String>
     var _short = None<String>
@@ -14,9 +13,7 @@ public class Arg {
 
     /* ID同时作为长参数, 长参数默认启用
        默认参数调用行为: Set */
-    public Arg(name: String) {
-        this.name = name
-    }
+    public Arg(let name: String) {}
 
     public func short(short: Rune): This {
         this._short = Some(short.toString())
