@@ -1,7 +1,6 @@
 package cli
 
 import std.collection.{ArrayList, HashMap, collectArray, collectArrayList}
-import std.argopt.ArgumentParseException
 import std.env.getCommandLine
 import std.deriving.*
 import std.sort.sort
@@ -231,16 +230,12 @@ func argActionExec(command: Command, arg: HashMap<String, ArrayList<Option<Input
 
 func setPositionalArgs(command: Command, args: HashMap<String, ArrayList<InputArg>>, positionalArgs: Array<InputArg>): HashMap<String,
     ArrayList<InputArg>> {
-    let argNames = command
-        .args
-        .values()
-        .iterator()
-        .filterMap {
-            i => match (i._action) {
-                case ArgAction.SetTrue | ArgAction.SetFalse | ArgAction.Terminate(_) => None
-                case _ => i.name
-            }
-        } |> collectArray
+    let argNames = command.args.values().iterator().filterMap {
+        i => match (i._action) {
+            case ArgAction.SetTrue | ArgAction.SetFalse | ArgAction.Terminate(_) => None
+            case _ => i.name
+        }
+    } |> collectArray
 
     for ((i, v) in positionalArgs.iterator().enumerate()) {
         let argName = argNames[i % argNames.size]

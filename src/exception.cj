@@ -1,7 +1,7 @@
 package cli
 
-import std.collection.{ArrayList}
-import std.env.{getStdOut, getStdErr, exit}
+import std.collection.ArrayList
+import std.env.{getStdErr, exit}
 
 func handleCliException(e: CliException): Nothing {
     match (e) {

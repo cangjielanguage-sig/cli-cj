@@ -12,8 +12,8 @@ func helpPrint(command: Command) {
 
     fold(StringBuilder()) {
         i: StringBuilder, t: String =>
-        i.append(t + "\n\n")
-        i
+            i.append(t + "\n\n")
+            i
     }(helpPrinter)
 }
 
