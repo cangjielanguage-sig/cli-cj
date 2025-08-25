@@ -173,6 +173,13 @@ func argLongShortCombine(command: Command, _args: HashMap<String, ArrayList<Opti
         }
     }
 
+    hitArgs.removeIf {
+        i => match (command.args.get(i[2..])?.positionalArgsSetting?.onlyPositionalArgs) {
+            case Some(true) => true
+            case _ => false
+        }
+    }
+
     _args.remove(all: hitArgs)
 
     if (!_args.isEmpty()) {
@@ -194,14 +201,9 @@ func argActionExec(command: Command, arg: HashMap<String, ArrayList<Option<Input
         if (let Some(t) <- command.args.get(name)) {
             match (t._action) {
                 case ArgAction.SetTrue | ArgAction.SetFalse =>
-                    // 当前SetTrue/SetFalse类型参数, 用户调用时传入的数值, 会被推进位置参数中, 不算入调用次数
-                    // 因此创建该变量来统计实际的参数调用次数
-                    var actuallyCallSize = 0
-
-                    for (i in value) {
-                        match (i) {
-                            case Some(t) => t |> positionalArgs.add
-                            case None => actuallyCallSize++
+                    for (v in value) {
+                        if (let Some(i) <- v) {
+                            i |> positionalArgs.add
                         }
                     }
 
@@ -211,7 +213,7 @@ func argActionExec(command: Command, arg: HashMap<String, ArrayList<Option<Input
                         "false"
                     }
 
-                    resultArgs.add(name, ArrayList(Array<InputArg>(actuallyCallSize, repeat: InputArg(data, 0))))
+                    resultArgs.add(name, ArrayList(Array<InputArg>(value.size, repeat: InputArg(data, 0))))
                 // Terminate 直接通过异常中断
                 case ArgAction.Terminate(f) => throw TerminationException(f)
                 // 其他类型的参数需要全部有数值
@@ -228,21 +230,48 @@ func argActionExec(command: Command, arg: HashMap<String, ArrayList<Option<Input
     (resultArgs, positionalArgs.toArray())
 }
 
-func setPositionalArgs(command: Command, args: HashMap<String, ArrayList<InputArg>>, positionalArgs: Array<InputArg>): HashMap<String,
+func setPositionalArgs(command: Command, args: HashMap<String, ArrayList<InputArg>>, _positionalArgs: Array<InputArg>): HashMap<String,
     ArrayList<InputArg>> {
-    let argNames = command.args.values().iterator().filterMap {
-        i => match (i._action) {
-            case ArgAction.SetTrue | ArgAction.SetFalse | ArgAction.Terminate(_) => None
-            case _ => i.name
-        }
-    } |> collectArray
+    let positionalArgs = _positionalArgs.iterator().peekable()
+    // 用于标识处理了多少位置参数，由于普通的iterator不能同时出现读和写操作，专门用并发安全库又没太大必要
+    var callCount = 0
 
-    for ((i, v) in positionalArgs.iterator().enumerate()) {
-        let argName = argNames[i % argNames.size]
-        match (args.get(argName)) {
-            case Some(t) => t.add(v)
-            case None => args.add(argName, ArrayList<InputArg>([v]))
+    for (positionalArgsReceiver in command.positionalArgsReceivers.values()) {
+        var inputCount = 0u64
+        let (inputCountRangeMin, inputCountRangeMax) = match (command
+            .args
+            .get(positionalArgsReceiver)?
+            .positionalArgsSetting?
+            .inputCountRange) {
+            case Some(t) => (t.min, t.max)
+            // 能进这个循环的一定会有位置参数的设置，实际上一定会为Some
+            case None => (0u64, 0u64)
         }
+
+        for (_ in 0..inputCountRangeMax) {
+            if (let Some(positionalArg) <- positionalArgs.next()) {
+                match (args.get(positionalArgsReceiver)) {
+                    case Some(t) => t.add(positionalArg)
+                    case None => args.add(positionalArgsReceiver, ArrayList<InputArg>([positionalArg]))
+                }
+
+                inputCount++
+                callCount++
+
+                match (positionalArgs.peek()) {
+                    case Some(nextPositionalArg) where positionalArg.index == nextPositionalArg.index - 1 => ()
+                    case _ => break
+                }
+            }
+        }
+
+        if (inputCount < inputCountRangeMin) {
+            throw IllegalArgumentException("${positionalArgsReceiver}的位置参数未达最低数量要求")
+        }
+    }
+
+    if (!positionalArgs.isEmpty()) {
+        throw InvalidArgumentException(_positionalArgs[callCount..].iterator().filterMap {i => i.name} |> collectArray)
     }
 
     for (v in args.values()) {

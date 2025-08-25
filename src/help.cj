@@ -70,6 +70,10 @@ func getCommandArgs(command: Command, helpPrinter: ArrayList<String>) {
         let groups = HashMap<String, ArrayList<Arg>>()
 
         for ((_, i) in command.args) {
+            if (let Some(t) <- i.positionalArgsSetting?.onlyPositionalArgs && t) {
+                continue
+            }
+
             match (groups.get(i._group)) {
                 case Some(x) => x.add(i)
                 case None => groups.addIfAbsent(i._group, ArrayList([i]))
