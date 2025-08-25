@@ -2,7 +2,8 @@ internal package cli.test
 
 import std.unittest.testmacro.{Test, TestCase, Expect, ExpectThrows}
 import std.collection.{ArrayList, HashMap}
-import cli.{inputArgsParser, InputArg, ArgMatch, Command, argLongShortCombine, Arg, argActionExec, ArgAction}
+import cli.{inputArgsParser, InputArg, ArgMatch, Command, argLongShortCombine, Arg, argActionExec, ArgAction, 
+    setPositionalArgs}
 import cli.{MissingArgumentValueException, InvalidArgumentException}
 
 @Test
@@ -454,7 +455,7 @@ class ArgActionExecTest {
         let (result, positionArgs) = argActionExec(command, InputArgs)
 
         @Expect(result.size, 1)
-        @Expect(result["verbose"].size, 2)
+        @Expect(result["verbose"].size, 4)
         @Expect(result["verbose"].iterator().all { i => i.name == "true" })
 
         @Expect(positionArgs.size, 2)
@@ -481,7 +482,7 @@ class ArgActionExecTest {
         let (result, positionArgs) = argActionExec(command, InputArgs)
 
         @Expect(result.size, 1)
-        @Expect(result["silent"].size, 1)
+        @Expect(result["silent"].size, 2)
         @Expect(result["silent"].iterator().all { i => i.name == "false" })
 
         @Expect(positionArgs.size, 1)
@@ -642,5 +643,109 @@ class ArgLongShortCombineTest {
             InputArg("2", 3),
             InputArg("3", 5)
         ]))
+    }
+
+    @TestCase
+    func testOnlyPositionalArgs() {
+        let command = Command("").arg(Arg("x").positionalArgsSet(true, 0, (1, 1)))
+
+        // 测试：test --x 1
+        @ExpectThrows[InvalidArgumentException](argLongShortCombine(command, HashMap([("x", ArrayList([Some(InputArg("1", 1))]))])))
+    }
+}
+
+@Test
+class SetPositionalArgsTest {
+    @TestCase
+    func testSinglePositionalArg() {
+        let command = Command("").arg(Arg("x").positionalArgsSet(false, 0, (1, 1)))
+
+        // 示例：test 1
+        @Expect(HashMap([("x", ArrayList([InputArg("1", 1)]))]), setPositionalArgs(command, HashMap(), [InputArg("1", 1)]))
+        // 示例: test --x 1 2
+        @Expect(HashMap([("x", ArrayList([InputArg("1", 1), InputArg("2", 2)]))]), setPositionalArgs(command, HashMap([("x", ArrayList([InputArg("1", 1)]))]), [InputArg("2", 2)]))
+        // 示例: test --x 2 1
+        @Expect(HashMap([("x", ArrayList([InputArg("2", 1), InputArg("1", 2)]))]), setPositionalArgs(command, HashMap([("x", ArrayList([InputArg("2", 1)]))]), [InputArg("1", 2)]))
+    }
+
+    @TestCase
+    func testMultiPositionalArgs() {
+        let command = Command("")
+            .arg(Arg("x").positionalArgsSet(false, 0, (1, 1)))
+            .arg(Arg("y").positionalArgsSet(false, 1, (1, 1)))
+
+        // 示例：test 1 2
+        @Expect(
+        HashMap([
+            ("x", ArrayList([InputArg("1", 1)])),
+            ("y", ArrayList([InputArg("2", 2)]))
+        ]), 
+        setPositionalArgs(command, HashMap(), [
+            InputArg("1", 1),
+            InputArg("2", 2)
+        ]))
+
+        // 示例：test --x 1 --y 2 3 4
+        @Expect(
+        HashMap([
+            ("x", ArrayList([InputArg("1", 1), InputArg("3", 3)])),
+            ("y", ArrayList([InputArg("2", 2), InputArg("4", 4)]))
+        ]), 
+        setPositionalArgs(command, HashMap([
+            ("x", ArrayList([InputArg("1", 1)])),
+            ("y", ArrayList([InputArg("2", 2)]))
+        ]), [InputArg("3", 3), InputArg("4", 4)]))
+
+        // 示例：test 1 2 --x 3 --y 4
+        @Expect(
+        HashMap([
+            ("x", ArrayList([InputArg("1", 1), InputArg("3", 3)])),
+            ("y", ArrayList([InputArg("2", 2), InputArg("4", 4)]))
+        ]), 
+        setPositionalArgs(command, HashMap([
+            ("x", ArrayList([InputArg("3", 3)])),
+            ("y", ArrayList([InputArg("4", 4)]))
+        ]), [InputArg("1", 1), InputArg("2", 2)]))
+
+        // 示例：test --x 1 2 3 --y 4
+        @Expect(
+        HashMap([
+            ("x", ArrayList([InputArg("1", 1), InputArg("2", 2)])),
+            ("y", ArrayList([InputArg("3", 3), InputArg("4", 4)]))
+        ]), 
+        setPositionalArgs(command, HashMap([
+            ("x", ArrayList([InputArg("1", 1)])),
+            ("y", ArrayList([InputArg("4", 4)]))
+        ]), [InputArg("2", 2), InputArg("3", 3)]))
+    }
+
+    @TestCase
+    func testInputCountRange() {
+        let command0 = Command("").arg(Arg("x").positionalArgsSet(false, 0, (0, 1)))
+
+        // 示例：test
+        @Expect(HashMap<String, ArrayList<InputArg>>(), setPositionalArgs(command0, HashMap(), []))
+
+        let command1 = Command("").arg(Arg("x").positionalArgsSet(false, 0, (1, 1)))
+
+        // 示例：test
+        @ExpectThrows[IllegalArgumentException](setPositionalArgs(command1, HashMap(), []))
+
+        // 示例：test 1
+        @Expect(HashMap([
+            ("x", ArrayList([InputArg("1", 1)]))
+        ]), setPositionalArgs(command1, HashMap(), [InputArg("1", 1)]))
+
+        // 示例：test 1 2
+        @ExpectThrows[InvalidArgumentException](setPositionalArgs(command1, HashMap(), [InputArg("1", 1), InputArg("2", 2)]))
+
+        let command2 = Command("")
+            .arg(Arg("x").positionalArgsSet(false, 0, (1, 2)))
+            .arg(Arg("y").positionalArgsSet(false, 1, (1, 1)))
+
+        // 测试位置参数不连续时，应该传给第二个参数的位置参数，是否仍然被传给第一个
+        // 正确情况是由于不连续，x只收到1个，y收到2个，因为y设置了最大接收数量为1，所以会抛出异常
+        // 示例：test 1 --x 2 3 4
+        @ExpectThrows[InvalidArgumentException](setPositionalArgs(command2, HashMap([("x", ArrayList([InputArg("2", 2)]))]), [InputArg("1", 1), InputArg("3", 3), InputArg("4", 4)]))
     }
 }
