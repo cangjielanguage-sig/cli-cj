@@ -109,7 +109,7 @@ cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
     ```cj
     main(): Unit {
         // ... (命令定义如上) ...
-
+    
         rootCmd.build() // 开始处理命令行输入
     }
     ```
@@ -146,13 +146,13 @@ cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
     ```bash
     # 对于基本示例:
     ./mycli
-
+    
     # 带参数:
     ./mycli --name John
-
+    
     # 带子命令:
     ./mycli greet --name Alice
-
+    
     # 获取帮助:
     ./mycli --help
     ./mycli greet --help
@@ -179,17 +179,31 @@ cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
 
 使用 `Arg` 类为命令定义参数。
 
-*   **`Arg(name: String)`:** 创建一个具有给定长名称的新参数（例如，`--name`）。
-*   **`.short(short: Rune)`:** 为参数设置一个短名称（例如，`-n`）。
-*   **`.group(group: String)`:** 将参数分配给帮助输出中的特定组（默认为 "Options"）。
-*   **`.defaultValue<T>(value: T)` / `.defaultValue<T>(value: Iterable<T>)`:** 如果用户未提供参数，则为其设置默认值。支持单个值和可迭代对象，用于可以接受多个值的参数。
-*   **`.help(help: String)`:** 设置参数的描述，显示在帮助信息中。
-*   **`.required(required: Bool)`:** 将参数标记为是否必需。如果缺少必需参数，CLI 将显示错误。
+* **`Arg(name: String)`:** 创建一个具有给定长名称的新参数（例如，`--name`）。
+
+* **`.short(short: Rune)`:** 为参数设置一个短名称（例如，`-n`）。
+
+* **`.group(group: String)`:** 将参数分配给帮助输出中的特定组（默认为 "Options"）。
+
+* **`.defaultValue<T>(value: T)` / `.defaultValue<T>(value: Iterable<T>)`:** 如果用户未提供参数，则为其设置默认值。支持单个值和可迭代对象，用于可以接受多个值的参数。
+
+* **`.help(help: String)`:** 设置参数的描述，显示在帮助信息中。
+
+* **`.required(required: Bool)`:** 将参数标记为是否必需。如果缺少必需参数，CLI 将显示错误。
+
 *   **`.action(action: ArgAction)`:** 设置参数的动作类型。可用的动作有：
     *   **`ArgAction.Set` (默认):** 将参数的值设置为提供的输入。
     *   **`ArgAction.SetTrue`:** 当标志存在时，将参数的值设置为 `true`，否则设置为 `false`。对于没有值的布尔标志非常有用（例如，`--verbose`）。
     *   **`ArgAction.SetFalse`:** 当标志存在时，将参数的值设置为 `false`，否则设置为 `true`。
     *   **`ArgAction.Append`:** 当参数多次指定时，将多个值附加到参数。
+    
+*   **`.positionalArgsSet(onlyPositionalArgs: Bool, priority: UInt64, inputCountRange: (min: UInt64, max: UInt64))`:** 设置位置参数的相关属性，只有调用该方法后，参数才会开始接收位置参数。输入参数的作用分别为：
+    
+    *   **`onlyPositionalArgs`:** 设置参数是否只接收位置参数输入，若为`true`，将无法在终端输入时调用到该参数，且`help`输出中也不会打印该参数的信息。
+    *   **`priority` :**设置参数接收位置参数的顺序优先级，位置参数会首先按照最高优先级的`inputCountRange`进行传入，然后再处理优先级第二高的，以此类推，直到所有位置参数都已传入参数中。当前`0`为最高优先级，数字越大优先级越小
+    
+    *   **`inputCountRange:`**设置位置参数连续传入的最大值和最小值，当前是传入一个包含`min`和`max`元组。位置参数允许连续同时输入，若达到当前处理参数的`inputCountRange`的`max`或者位置参数不连续的话，会转向对优先级第二高的参数进行连续传入，直到所有位置参数都已传入参数中。
+
 
 ## 在动作中访问参数
 
@@ -215,6 +229,8 @@ cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
     *   用法说明 (`.usage()`)
     *   子命令列表及描述
     *   参数列表 (描述, 短名称, 分组)
+    
+    > help不会打印位置参数设置了`onlyPositionalArgs = true`的参数信息
 
 ## 错误处理
 
@@ -229,16 +245,16 @@ cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
 ```cj
 package cangjie
 
-import cli.{Command, Arg, ArgAction, ArgMatch}
+import cli.*
 
 // 创建 'file' 命令
 func createFileCommand(): Command {
     Command("file")
         .about("与文件相关的操作。")
         .usage("mytool file [command] [options]")
-        .action {args =>
-            println("请使用 'mytool file --help' 查看文件操作相关命令。")
-        } 
+        .action {
+            args => println("请使用 'mytool file --help' 查看文件操作相关命令。")
+        }
         .subcommand(createFileCountCommand())
 }
 
@@ -247,21 +263,17 @@ func createFileCountCommand(): Command {
     Command("count")
         .about("计算文件中的行数或字数。")
         .usage("mytool file count --filepath <filepath> [--words]")
-        .arg(Arg("filepath")
-            .help("文件路径")
-            .required(true))
-        .arg(Arg("words")
-            .short(r'w')
-            .action(ArgAction.SetTrue)
-            .help("计算字数而不是行数"))
-        .action {args =>
+        .arg(Arg("filepath").help("文件路径").required(true))
+        .arg(Arg("words").short(r'w').action(ArgAction.SetTrue).help("计算字数而不是行数"))
+        .action {
+            args =>
             let filepath = args.getString("filepath")
             let countWords = args.isEnabled("words")
 
             println("正在处理文件: ${filepath}")
             if (countWords) {
                 println("正在计算字数...")
-                // ... 字数统计逻辑 ...
+            // ... 字数统计逻辑 ...
             } else {
                 println("正在计算行数...")
                 // ... 行数统计逻辑 ...
@@ -274,8 +286,8 @@ func createNetworkCommand(): Command {
     Command("network")
         .about("网络相关实用程序。")
         .usage("mytool network [command] [options]")
-        .action {args =>
-            println("请使用 'mytool network --help' 查看网络相关工具。")
+        .action {
+            args => println("请使用 'mytool network --help' 查看网络相关工具。")
         }
         .subcommand(createNetworkPingCommand())
 }
@@ -286,18 +298,32 @@ func createNetworkPingCommand(): Command {
         .about("向网络主机发送 ICMP 回显请求。")
         .usage("mytool network ping --host <host> [--count <count>]")
         .arg(Arg("host") // 链式添加参数
-            .help("要 ping 的主机名或 IP 地址")
-            .required(true))
-        .arg(Arg("count")    // 链式添加参数
-            .short(r'c')
-            .defaultValue(4)
-            .help("要发送的 ping 包数量"))
-        .action {args =>
+            .help("要 ping 的主机名或 IP 地址").required(true))
+        .arg(Arg("count") // 链式添加参数
+            .short(r'c').defaultValue(4).help("要发送的 ping 包数量"))
+        .action {
+            args =>
             let host = args.getString("host")
             let count = args.get<Int64>("count")
 
             println("正在 ping ${host} ${count} 次...")
             // ... ping 逻辑 ...
+        }
+}
+
+// 创建'network download' 子命令
+func createDownloadCommand(): Command {
+    Command("download")
+        .about("下载指定url的文件")
+        .usage("mytool network download [--verbose] url")
+        .arg(Arg("verbose").action(ArgAction.SetTrue).help("设置是否打印具体下载过程"))
+        .arg(Arg("url").positionalArgsSet(true, 0, (1, 1)))
+        .action {
+            args => if (args.isEnabled("verbose")) {
+                "开启详细过程打印\n" |> println
+            }
+
+            "正在下载${args.getString("url")}" |> println
         }
 }
 
@@ -307,13 +333,11 @@ main(): Unit {
         .about("向网络主机发送 ICMP 回显请求。")
         .usage("mytool network ping --host <host> [--count <count>]")
         .arg(Arg("host") // 链式添加参数
-            .help("要 ping 的主机名或 IP 地址")
-            .required(true))
-        .arg(Arg("count")    // 链式添加参数
-            .short(r'c')
-            .defaultValue(4)
-            .help("要发送的 ping 包数量"))
-        .action {args =>
+            .help("要 ping 的主机名或 IP 地址").required(true))
+        .arg(Arg("count") // 链式添加参数
+            .short(r'c').defaultValue(4).help("要发送的 ping 包数量"))
+        .action {
+            args =>
             let host = args.getString("host")
             let count = args.get<Int64>("count")
 
@@ -322,8 +346,10 @@ main(): Unit {
         }
         .subcommand(createFileCommand())
         .subcommand(createNetworkCommand())
+        .subcommand(createDownloadCommand())
         .build()
 }
+
 ```
 
 ## 贡献指南
