@@ -158,4 +158,9 @@ class HelpTest {
             .arg(Arg("abcde").help("abcde help"))
             .arg(Arg("b").short(r'b').help("b help")) |> getCommandHelp)
     }
+
+    @TestCase
+    func testonlyPositionalArgs() {
+        @Expect("Options:\n  --y      y  help\n\n", Command("").arg(Arg("x").positionalArgsSet(true, 0, (1, 1))).arg(Arg("y").help("y  help")) |> getCommandHelp)
+    }
 }
