@@ -1,6 +1,6 @@
 package cli
 
-import std.collection.{HashMap, ArrayList}
+import std.collection.{HashMap, TreeMap, ArrayList}
 import std.env.getStdOut
 
 public class Command {
@@ -18,6 +18,7 @@ public class Command {
     let shortArgNames = HashMap<String, String>()
     let requireArgs = ArrayList<String>()
     let setValueArgs = ArrayList<String>()
+    let positionalArgsReceivers = TreeMap<UInt64, String>()
 
     public Command(let name: String) {}
 
@@ -53,6 +54,12 @@ public class Command {
 
         if (this.maxSubcommandOrArgSize < totalArgNameSize) {
             this.maxSubcommandOrArgSize = totalArgNameSize
+        }
+
+        if (let Some(t) <- arg.positionalArgsSetting) {
+            if (let Some(old) <- this.positionalArgsReceivers.add(t.priority, arg.name)) {
+                throw IllegalArgumentException("位置参数优先级重复: ${old}, ${arg.name}")
+            }
         }
 
         this

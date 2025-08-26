@@ -9,6 +9,7 @@ public class Arg {
     var _short = None<String>
     var _action = ArgAction.Set
     var _isRequired = false
+    var positionalArgsSetting = None<PositionalArgsSetting>
     let value = ArrayList<String>()
 
     /* ID同时作为长参数, 长参数默认启用
@@ -65,6 +66,31 @@ public class Arg {
 
         this
     }
+
+    public func positionalArgsSet(onlyPositionalArgs: Bool, priority: UInt64,
+        inputCountRange: (min: UInt64, max: UInt64)): This {
+        match (this._action) {
+            case ArgAction.SetTrue | ArgAction.SetFalse | ArgAction.Terminate(_) => throw IllegalArgumentException(
+                "该参数的类型不接收位置参数: ${this.name}")
+            case _ =>
+                if (inputCountRange[0] > inputCountRange[1]) {
+                    throw IllegalArgumentException("接收数量的最小值不能＞最大值")
+                }
+        }
+
+        this.positionalArgsSetting = PositionalArgsSetting(onlyPositionalArgs, priority,
+            InputCountRange(inputCountRange[0], inputCountRange[1]))
+
+        this
+    }
+}
+
+struct InputCountRange {
+    InputCountRange(let min: UInt64, let max: UInt64) {}
+}
+
+struct PositionalArgsSetting {
+    PositionalArgsSetting(let onlyPositionalArgs: Bool, let priority: UInt64, let inputCountRange: InputCountRange) {}
 }
 
 public enum ArgAction {
