@@ -81,9 +81,7 @@ func getCommandArgs(command: Command, helpPrinter: ArrayList<String>) {
         }
 
         for ((k, v) in groups) {
-            if (k != "") {
-                "${k}:\n" |> data.append
-            }
+            "${k}:\n" |> data.append
 
             for ((n, i) in v.iterator().enumerate()) {
                 Array(command._ident, repeat: " ") |> data.append
