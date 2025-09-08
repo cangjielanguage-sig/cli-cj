@@ -67,19 +67,45 @@ public class Arg {
         this
     }
 
-    public func positionalArgsSet(onlyPositionalArgs: Bool, priority: UInt64,
-        inputCountRange: (min: UInt64, max: UInt64)): This {
+    /**
+     * @parma min 位置参数传入的最小次数要求
+     * @parma max 位置参数传入的最大次数要求
+     * @throws IllegalArgumentException 若传入次数的最小值＞最大值
+     */
+    public func positionalArgsSet(onlyPositionalArgs: Bool, priority: UInt64, min!: UInt64 = UInt64.Min,
+        max!: UInt64 = UInt64.Max): This {
         match (this._action) {
             case ArgAction.SetTrue | ArgAction.SetFalse | ArgAction.Terminate(_) => throw IllegalArgumentException(
                 "该参数的类型不接收位置参数: ${this.name}")
             case _ =>
-                if (inputCountRange[0] > inputCountRange[1]) {
+                if (min > max) {
+                    throw IllegalArgumentException("接收数量的最小值不能＞最大值")
+                }
+        }
+
+        if (this.positionalArgsSetting.isNone()) {
+            this.positionalArgsSetting = PositionalArgsSetting(onlyPositionalArgs, priority,
+                InputCountRange(min, max))
+        }
+
+        this
+    }
+
+    /**
+     * @throws IllegalArgumentException 若传入次数区间的起始值＞终止值
+     */
+    public func positionalArgsSet(onlyPositionalArgs: Bool, priority: UInt64, inputCountRange: Range<UInt64>): This {
+        match (this._action) {
+            case ArgAction.SetTrue | ArgAction.SetFalse | ArgAction.Terminate(_) => throw IllegalArgumentException(
+                "该参数的类型不接收位置参数: ${this.name}")
+            case _ =>
+                if (inputCountRange.start > inputCountRange.end) {
                     throw IllegalArgumentException("接收数量的最小值不能＞最大值")
                 }
         }
 
         this.positionalArgsSetting = PositionalArgsSetting(onlyPositionalArgs, priority,
-            InputCountRange(inputCountRange[0], inputCountRange[1]))
+            InputCountRange(inputCountRange.start, inputCountRange.end))
 
         this
     }
