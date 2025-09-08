@@ -647,7 +647,7 @@ class ArgLongShortCombineTest {
 
     @TestCase
     func testOnlyPositionalArgs() {
-        let command = Command("").arg(Arg("x").positionalArgsSet(true, 0, (1, 1)))
+        let command = Command("").arg(Arg("x").positionalArgsSet(true, 0, 1..1))
 
         // 测试：test --x 1
         @ExpectThrows[InvalidArgumentException](argLongShortCombine(command, HashMap([("x", ArrayList([Some(InputArg("1", 1))]))])))
@@ -656,10 +656,9 @@ class ArgLongShortCombineTest {
 
 @Test
 class SetPositionalArgsTest {
-    @TestCase
-    func testSinglePositionalArg() {
-        let command = Command("").arg(Arg("x").positionalArgsSet(false, 0, (1, 1)))
-
+    // positionalArgsSet有两种传参方式，效果是一样的，因此使用参数化测试简化代码
+    @TestCase[command in [ Command("").arg(Arg("x").positionalArgsSet(false, 0, 1 .. 1)), Command("").arg(Arg("x").positionalArgsSet(false, 0, min: 1, max: 1)) ]]
+    func testSinglePositionalArg(command: Command) {
         // 示例：test 1
         @Expect(HashMap([("x", ArrayList([InputArg("1", 1)]))]), setPositionalArgs(command, HashMap(), [InputArg("1", 1)]))
         // 示例: test --x 1 2
@@ -668,12 +667,8 @@ class SetPositionalArgsTest {
         @Expect(HashMap([("x", ArrayList([InputArg("2", 1), InputArg("1", 2)]))]), setPositionalArgs(command, HashMap([("x", ArrayList([InputArg("2", 1)]))]), [InputArg("1", 2)]))
     }
 
-    @TestCase
-    func testMultiPositionalArgs() {
-        let command = Command("")
-            .arg(Arg("x").positionalArgsSet(false, 0, (1, 1)))
-            .arg(Arg("y").positionalArgsSet(false, 1, (1, 1)))
-
+    @TestCase[command in [ Command("").arg(Arg("x").positionalArgsSet(false, 0, 1 .. 1)).arg(Arg("y").positionalArgsSet(false, 1, 1 .. 1)), Command("").arg(Arg("x").positionalArgsSet(false, 0, min: 1, max: 1)).arg(Arg("y").positionalArgsSet(false, 1, min: 1, max: 1)) ]]
+    func testMultiPositionalArgs(command: Command) {
         // 示例：test 1 2
         @Expect(
         HashMap([
@@ -719,16 +714,18 @@ class SetPositionalArgsTest {
         ]), [InputArg("2", 2), InputArg("3", 3)]))
     }
 
-    @TestCase
-    func testInputCountRange() {
-        let command0 = Command("").arg(Arg("x").positionalArgsSet(false, 0, (0, 1)))
-
+    @TestCase[
+    command0 in [ Command("").arg(Arg("x").positionalArgsSet(false, 0, 0 .. 1)), Command("").arg(Arg("x").positionalArgsSet(false, 0, min: 0, max: 1)), Command("").arg(Arg("x").positionalArgsSet(false, 0, max: 1)) ], 
+    command1 in [ Command("").arg(Arg("x").positionalArgsSet(false, 0, 1 .. 1)), Command("").arg(Arg("x").positionalArgsSet(false, 0, min: 1, max: 1)) ], 
+    command2 in [ Command("").arg(Arg("x").positionalArgsSet(false, 0, 1 .. 2)).arg(Arg("y").positionalArgsSet(false, 1, 1 .. 1)), Command("").arg(Arg("x").positionalArgsSet(false, 0, min: 1, max: 2)).arg(Arg("y").positionalArgsSet(false, 1, min: 1, max: 1)) ], 
+    // todo, 当前似乎无法添加多于3个参数，暂时没法添加(传参范围和传参最大/小值共存测试)、(只填写传参最小值测试)，等问题修复后需要加上
+]
+    func testInputCountRange(command0: Command, command1: Command, command2: Command) {
         // 示例：test
         @Expect(HashMap<String, ArrayList<InputArg>>(), setPositionalArgs(command0, HashMap(), []))
 
-        let command1 = Command("").arg(Arg("x").positionalArgsSet(false, 0, (1, 1)))
-
         // 示例：test
+        @ExpectThrows[IllegalArgumentException](setPositionalArgs(command1, HashMap(), []))
         @ExpectThrows[IllegalArgumentException](setPositionalArgs(command1, HashMap(), []))
 
         // 示例：test 1
@@ -738,10 +735,6 @@ class SetPositionalArgsTest {
 
         // 示例：test 1 2
         @ExpectThrows[InvalidArgumentException](setPositionalArgs(command1, HashMap(), [InputArg("1", 1), InputArg("2", 2)]))
-
-        let command2 = Command("")
-            .arg(Arg("x").positionalArgsSet(false, 0, (1, 2)))
-            .arg(Arg("y").positionalArgsSet(false, 1, (1, 1)))
 
         // 测试位置参数不连续时，应该传给第二个参数的位置参数，是否仍然被传给第一个
         // 正确情况是由于不连续，x只收到1个，y收到2个，因为y设置了最大接收数量为1，所以会抛出异常
