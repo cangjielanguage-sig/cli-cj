@@ -197,12 +197,19 @@ cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
     *   **`ArgAction.SetFalse`:** 当标志存在时，将参数的值设置为 `false`，否则设置为 `true`。
     *   **`ArgAction.Append`:** 当参数多次指定时，将多个值附加到参数。
     
-*   **`.positionalArgsSet(onlyPositionalArgs: Bool, priority: UInt64, inputCountRange: (min: UInt64, max: UInt64))`:** 设置位置参数的相关属性，只有调用该方法后，参数才会开始接收位置参数。输入参数的作用分别为：
+* **`.positionalArgsSet(onlyPositionalArgs: Bool, priority: UInt64, inputCountRange: Range<UInt64>)`** 
+
+  **`.positionalArgsSet(onlyPositionalArgs: Bool, priority: UInt64, min!: UInt64 = UInt64.Min, max!: UInt64 = UInt64.Max)`** 
     
+  设置位置参数的相关属性，只有调用该方法后，参数才会开始接收位置参数。该方法重载了两种输入方式，相同的输入参数的作用分别为：
     *   **`onlyPositionalArgs`:** 设置参数是否只接收位置参数输入，若为`true`，将无法在终端输入时调用到该参数，且`help`输出中也不会打印该参数的信息。
     *   **`priority` :**设置参数接收位置参数的顺序优先级，位置参数会首先按照最高优先级的`inputCountRange`进行传入，然后再处理优先级第二高的，以此类推，直到所有位置参数都已传入参数中。当前`0`为最高优先级，数字越大优先级越小
     
-    *   **`inputCountRange:`**设置位置参数连续传入的最大值和最小值，当前是传入一个包含`min`和`max`元组。位置参数允许连续同时输入，若达到当前处理参数的`inputCountRange`的`max`或者位置参数不连续的话，会转向对优先级第二高的参数进行连续传入，直到所有位置参数都已传入参数中。
+    重载的参数作用分别为：
+    *   **`inputCountRange` :** 位置参数传入次数的区间。起始位为最小值，结束位为最大值，起始位必须≤结束位
+    *   **`min, max` :** 位置参数传入次数的最小值和最大值。默认值为`UInt64.Min`和`UInt64.Max`，`min`必须≤`max`，允许两个值都不设置
+
+    | 当`inputCountRange`和`min, max`同时存在时，优先选择`inputCountRange`
 
 
 ## 在动作中访问参数
@@ -317,7 +324,7 @@ func createDownloadCommand(): Command {
         .about("下载指定url的文件")
         .usage("mytool network download [--verbose] url")
         .arg(Arg("verbose").action(ArgAction.SetTrue).help("设置是否打印具体下载过程"))
-        .arg(Arg("url").positionalArgsSet(true, 0, (1, 1)))
+        .arg(Arg("url").positionalArgsSet(true, 0, max: 1))
         .action {
             args => if (args.isEnabled("verbose")) {
                 "开启详细过程打印\n" |> println

@@ -715,11 +715,11 @@ class SetPositionalArgsTest {
     }
 
     @TestCase[
-    command0 in [ Command("").arg(Arg("x").positionalArgsSet(false, 0, 0 .. 1)), Command("").arg(Arg("x").positionalArgsSet(false, 0, min: 0, max: 1)), Command("").arg(Arg("x").positionalArgsSet(false, 0, max: 1)) ], 
-    command1 in [ Command("").arg(Arg("x").positionalArgsSet(false, 0, 1 .. 1)), Command("").arg(Arg("x").positionalArgsSet(false, 0, min: 1, max: 1)) ], 
-    command2 in [ Command("").arg(Arg("x").positionalArgsSet(false, 0, 1 .. 2)).arg(Arg("y").positionalArgsSet(false, 1, 1 .. 1)), Command("").arg(Arg("x").positionalArgsSet(false, 0, min: 1, max: 2)).arg(Arg("y").positionalArgsSet(false, 1, min: 1, max: 1)) ], 
+        command0 in [ Command("").arg(Arg("x").positionalArgsSet(false, 0, 0 .. 1)), Command("").arg(Arg("x").positionalArgsSet(false, 0, min: 0, max: 1)), Command("").arg(Arg("x").positionalArgsSet(false, 0, max: 1)) ], 
+        command1 in [ Command("").arg(Arg("x").positionalArgsSet(false, 0, 1 .. 1)), Command("").arg(Arg("x").positionalArgsSet(false, 0, min: 1, max: 1)) ], 
+        command2 in [ Command("").arg(Arg("x").positionalArgsSet(false, 0, 1 .. 2)).arg(Arg("y").positionalArgsSet(false, 1, 1 .. 1)), Command("").arg(Arg("x").positionalArgsSet(false, 0, min: 1, max: 2)).arg(Arg("y").positionalArgsSet(false, 1, min: 1, max: 1)) ], 
     // todo, 当前似乎无法添加多于3个参数，暂时没法添加(传参范围和传参最大/小值共存测试)、(只填写传参最小值测试)，等问题修复后需要加上
-]
+    ]
     func testInputCountRange(command0: Command, command1: Command, command2: Command) {
         // 示例：test
         @Expect(HashMap<String, ArrayList<InputArg>>(), setPositionalArgs(command0, HashMap(), []))
