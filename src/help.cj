@@ -90,8 +90,9 @@ func getCommandArgs(command: Command, helpPrinter: ArrayList<String>) {
                 if (let Some(x) <- i._short) {
                     "-${x}, " |> shortAndLong.append
                 }
-
-                "--${i.name}" |> shortAndLong.append
+                if (!i.shortOnly) {
+                    "--${i.name}" |> shortAndLong.append
+                }
                 shortAndLong.toString().padEnd(command.maxSubcommandOrArgSize) |> data.append
 
                 Array(command._helpIdent, repeat: " ") |> data.append

@@ -742,3 +742,16 @@ class SetPositionalArgsTest {
         @ExpectThrows[InvalidArgumentException](setPositionalArgs(command2, HashMap([("x", ArrayList([InputArg("2", 2)]))]), [InputArg("1", 1), InputArg("3", 3), InputArg("4", 4)]))
     }
 }
+
+@Test
+class OnlyShortArgsTest {
+    @TestCase
+    func testDuplicateShortArgs() {
+        @ExpectThrows[IllegalStateException](
+            Arg(r't').short(r'b')
+        )
+        @ExpectThrows[IllegalStateException](
+            Arg(r'a').short(r'c')
+        )
+    }
+}

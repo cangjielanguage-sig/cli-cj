@@ -9,6 +9,7 @@ public class Arg {
     var _short = None<String>
     var _action = ArgAction.Set
     var _isRequired = false
+    var shortOnly: Bool = false
     var positionalArgsSetting = None<PositionalArgsSetting>
     let value = ArrayList<String>()
 
@@ -16,7 +17,16 @@ public class Arg {
        默认参数调用行为: Set */
     public Arg(let name: String) {}
 
+    public init(short: Rune) {
+        this._short = short.toString()
+        this.name = short.toString()
+        this.shortOnly = true
+    }
+
     public func short(short: Rune): This {
+        if (this.shortOnly) {
+            throw IllegalStateException("Short argument \"-${this.name}\" should not be set twice.")
+        }
         this._short = Some(short.toString())
 
         this
