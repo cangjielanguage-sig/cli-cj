@@ -121,7 +121,7 @@ func inputArgsAnalyze(command: Command, argsParser: ArgsParser) {
 
 func targetCommandMatch(command: Command, userCommands: Array<InputArg>): (Command, Array<InputArg>) {
     if (!userCommands.isEmpty()) {
-        match (command.subcommands.get(userCommands[0].name)) {
+        match (command._subcommands.get(userCommands[0].name)) {
             case None => (command, userCommands.toArray())
             case Some(t) => targetCommandMatch(t, userCommands[1..])
         }
@@ -154,7 +154,7 @@ func argLongShortCombine(command: Command, _args: HashMap<String, ArrayList<Opti
 
     // 到该步时, args里只剩下长短选项, 下面代码只需处理这两种情况
     for ((name, value) in _args) {
-        if (name.startsWith("--") && command.args.get(name[2..]).isSome()) {
+        if (name.startsWith("--") && command._args.get(name[2..]).isSome()) {
             match (args.get(name[2..])) {
                 case Some(t) => t.add(all: value)
                 case None => args.add(name[2..], value)
@@ -174,7 +174,7 @@ func argLongShortCombine(command: Command, _args: HashMap<String, ArrayList<Opti
     }
 
     hitArgs.removeIf {
-        i => match (command.args.get(i[2..])?.positionalArgsSetting?.onlyPositionalArgs) {
+        i => match (command._args.get(i[2..])?.positionalArgsSetting?.onlyPositionalArgs) {
             case Some(true) => true
             case _ => false
         }
@@ -198,7 +198,7 @@ func argActionExec(command: Command, arg: HashMap<String, ArrayList<Option<Input
 
     for ((name, value) in arg) {
         // 因为在上个阶段已经验证过参数是否存在，实际上该函数一定进入
-        if (let Some(t) <- command.args.get(name)) {
+        if (let Some(t) <- command._args.get(name)) {
             match (t._action) {
                 case ArgAction.SetTrue | ArgAction.SetFalse =>
                     for (v in value) {
@@ -239,7 +239,7 @@ func setPositionalArgs(command: Command, args: HashMap<String, ArrayList<InputAr
     for (positionalArgsReceiver in command.positionalArgsReceivers.values()) {
         var inputCount = 0u64
         let (inputCountRangeMin, inputCountRangeMax) = match (command
-            .args
+            ._args
             .get(positionalArgsReceiver)?
             .positionalArgsSetting?
             .inputCountRange) {
@@ -291,7 +291,7 @@ func commandExec(command: Command, _args: HashMap<String, ArrayList<InputArg>>) 
     if (!command.setValueArgs.isEmpty()) {
         for (v in command.setValueArgs) {
             // 能进setValueArgs说明一定设了默认值
-            args.addIfAbsent(v, (command.args.get(v)?.value.toArray()).getOrThrow())
+            args.addIfAbsent(v, (command._args.get(v)?.value.toArray()).getOrThrow())
         }
     }
 
