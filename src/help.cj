@@ -30,11 +30,11 @@ func getCommandUsage(command: Command, helpPrinter: ArrayList<String>) {
 }
 
 func getCommandSubcommands(command: Command, helpPrinter: ArrayList<String>) {
-    if (!command.subcommands.isEmpty()) {
+    if (!command._subcommands.isEmpty()) {
         let data = StringBuilder()
         let groups = HashMap<String, ArrayList<Command>>()
 
-        for ((_, i) in command.subcommands) {
+        for ((_, i) in command._subcommands) {
             match (groups.get(i._group)) {
                 case Some(x) => x.add(i)
                 case None => groups.addIfAbsent(i._group, ArrayList([i]))
@@ -65,11 +65,11 @@ func getCommandSubcommands(command: Command, helpPrinter: ArrayList<String>) {
 }
 
 func getCommandArgs(command: Command, helpPrinter: ArrayList<String>) {
-    if (!command.args.isEmpty()) {
+    if (!command._args.isEmpty()) {
         let data = StringBuilder()
         let groups = HashMap<String, ArrayList<Arg>>()
 
-        for ((_, i) in command.args) {
+        for ((_, i) in command._args) {
             if (let Some(t) <- i.positionalArgsSetting?.onlyPositionalArgs && t) {
                 continue
             }

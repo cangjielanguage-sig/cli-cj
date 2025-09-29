@@ -13,8 +13,8 @@ public class Command {
     // i64方便output转换为空格数量
     var _ident = 2i64
     var _helpIdent = 6i64
-    let args = HashMap<String, Arg>()
-    let subcommands = HashMap<String, Command>()
+    let _args = HashMap<String, Arg>()
+    let _subcommands = HashMap<String, Command>()
     let shortArgNames = HashMap<String, String>()
     let requireArgs = ArrayList<String>()
     let setValueArgs = ArrayList<String>()
@@ -24,10 +24,10 @@ public class Command {
 
     // 异常: IllegalArgumentException
     public func arg(arg: Arg): This {
-        match (this.args.get(arg.name)) {
+        match (this._args.get(arg.name)) {
             case Some(_) => throw IllegalArgumentException("重复定义: ${arg.name}")
             case None =>
-                this.args.add(arg.name, arg)
+                this._args.add(arg.name, arg)
 
                 if (arg._isRequired) {
                     this.requireArgs.add(arg.name)
@@ -66,16 +66,32 @@ public class Command {
     }
 
     // 异常: IllegalArgumentException
+    public func args(args: Array<Arg>): This {
+        for (a in args) {
+            this.arg(a)
+        }
+        this
+    }
+
+    // 异常: IllegalArgumentException
     public func subcommand(subcommand: Command): This {
-        match (this.subcommands.get(subcommand.name)) {
+        match (this._subcommands.get(subcommand.name)) {
             case Some(t) => throw IllegalArgumentException("重复定义: ${subcommand.name}")
-            case None => this.subcommands.add(subcommand.name, subcommand)
+            case None => this._subcommands.add(subcommand.name, subcommand)
         }
 
         if (subcommand.name.size > this.maxSubcommandOrArgSize) {
             this.maxSubcommandOrArgSize = subcommand.name.size
         }
 
+        this
+    }
+
+    // 异常: IllegalArgumentException
+    public func subcommands(subcommands: Array<Command>): This {
+        for (c in subcommands) {
+            this.subcommand(c)
+        }
         this
     }
 
@@ -132,7 +148,7 @@ func checkCommandAction(command: Command): Command {
         throw NoneValueException("${command.name} 命令没有设置对应行为")
     }
 
-    for ((_, subcommand) in command.subcommands) {
+    for ((_, subcommand) in command._subcommands) {
         checkCommandAction(subcommand)
     }
 
@@ -140,7 +156,7 @@ func checkCommandAction(command: Command): Command {
 }
 
 func addHelpArg(command: Command): Command {
-    for ((_, subcommand) in command.subcommands) {
+    for ((_, subcommand) in command._subcommands) {
         addHelpArg(subcommand)
     }
 
