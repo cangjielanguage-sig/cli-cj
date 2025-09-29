@@ -44,8 +44,7 @@ public class Arg {
         this
     }
 
-    // Hack, 等以后支持泛型重载后更换
-    public func defaultValue<T>(value: Iterable<T>): This where T <: ToString {
+    public func defaultValue<T>(value: Array<T>): This where T <: ToString {
         for (_value in value) {
             this.value.add(_value.toString())
         }
