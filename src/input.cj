@@ -5,11 +5,8 @@ import std.env.getCommandLine
 import std.deriving.*
 import std.sort.sort
 
-func inputMatch(command: Command): Unit {
-    // 0是命令名
-    let inputArgs = getCommandLine()[1..]
-
-    let argsParser = inputArgsParser(inputArgs)
+func inputMatch(command: Command, input: Array<String>): Unit {
+    let argsParser = inputArgsParser(input)
 
     let (targetCommand, args) = try {
         inputArgsAnalyze(command, argsParser)
@@ -18,6 +15,10 @@ func inputMatch(command: Command): Unit {
     }
 
     commandExec(targetCommand, args)
+}
+
+func inputMatch(command: Command): Unit {
+    inputMatch(command, getCommandLine()[1..])
 }
 
 func inputArgsParser(inputArgs: Array<String>): ArgsParser {
