@@ -140,6 +140,11 @@ public class Command {
     public func build(): Unit {
         this |> checkCommandAction |> addHelpArg |> inputMatch
     }
+
+    
+    public func build(input: Array<String>): Unit {
+        this |> checkCommandAction |> addHelpArg |> {command => inputMatch(command, input)}
+    }
 }
 
 // 异常: NoneValueException
