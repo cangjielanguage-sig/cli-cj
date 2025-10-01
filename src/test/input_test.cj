@@ -3,7 +3,7 @@ internal package cli.test
 import std.unittest.testmacro.{Test, TestCase, Expect, ExpectThrows}
 import std.collection.{ArrayList, HashMap}
 import cli.{inputArgsParser, InputArg, ArgMatch, Command, argLongShortCombine, Arg, argActionExec, ArgAction, 
-    setPositionalArgs}
+    setPositionalArgs, targetCommandMatch}
 import cli.{MissingArgumentValueException, InvalidArgumentException}
 
 @Test
@@ -15,7 +15,6 @@ class InputArgsParserTest {
     func testShortArgs(): Unit {
         let parser = inputArgsParser(["-a", "111", "-f", "324"])
 
-        @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap([
             ("-a", ArrayList<Option<InputArg>>([InputArg("111", 1)])),
@@ -26,7 +25,6 @@ class InputArgsParserTest {
     @TestCase
     func testLongArgs(): Unit {
         let parser = inputArgsParser(["--name", "11", "--flag", "324", "--size", "112345678"])
-        @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap([
             ("--name", ArrayList<Option<InputArg>>([InputArg("11", 1)])),
@@ -38,7 +36,6 @@ class InputArgsParserTest {
     @TestCase
     func testMultiShortArgs(): Unit {
         let parser = inputArgsParser(["-a", "11", "-b", "222", "-c", "-a", "22", "-b", "333", "-a", "444", "-c"])
-        @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap([
             ("-a", ArrayList<Option<InputArg>>([InputArg("11", 1), InputArg("22", 6), InputArg("444", 10)])),
@@ -51,7 +48,6 @@ class InputArgsParserTest {
     func testMultiLongArgs(): Unit {
         let parser = inputArgsParser(["--name", "11", "--flag", "324", "--size", "12345678", "--name", "44444", "--flag",
             "555"])
-        @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap([
             ("--name", ArrayList<Option<InputArg>>([InputArg("11", 1), InputArg("44444", 7)])),
@@ -65,7 +61,6 @@ class InputArgsParserTest {
         let parser = inputArgsParser(
             ["-a", "111", "--name", "test", "-f", "324", "--size", "100", "-b", "222", "-c", "--flag", "true"])
 
-        @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap([
             ("-a", ArrayList<Option<InputArg>>([InputArg("111", 1)])),
@@ -82,7 +77,6 @@ class InputArgsParserTest {
     func testEmptyValueArgs(): Unit {
         let parser = inputArgsParser(["-a", "", "--empty", ""])
 
-        @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap([
             ("-a", ArrayList<Option<InputArg>>([InputArg("", 1)])),
@@ -94,7 +88,6 @@ class InputArgsParserTest {
     func testSpecialCharacterValues(): Unit {
         let parser = inputArgsParser(["-s", "!@#$%^&*", "--path", "/usr/local/bin"])
 
-        @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap([
             ("-s", ArrayList<Option<InputArg>>([InputArg("!@#$%^&*", 1)])),
@@ -106,7 +99,6 @@ class InputArgsParserTest {
     func testNumberLikeArgs(): Unit {
         let parser = inputArgsParser(["-1", "value", "--2", "another"])
 
-        @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap([
             ("-1", ArrayList<Option<InputArg>>([InputArg("value", 1)])),
@@ -118,7 +110,6 @@ class InputArgsParserTest {
     func testSingleHyphenArg(): Unit {
         let parser = inputArgsParser(["-", "standalone", "--", "double-hyphen"])
 
-        @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 1)
         @Expect(parser.args, HashMap([
             ("-", ArrayList<Option<InputArg>>([InputArg("standalone", 1)]))
@@ -130,7 +121,6 @@ class InputArgsParserTest {
     func testBooleanLikeArgs(): Unit {
         let parser = inputArgsParser(["-t", "true", "-f", "false", "--yes", "1", "--no", "0"])
 
-        @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap([
             ("-t", ArrayList<Option<InputArg>>([InputArg("true", 1)])),
@@ -144,7 +134,6 @@ class InputArgsParserTest {
     func testMixedCaseArgs(): Unit {
         let parser = inputArgsParser(["-aBc", "lowerUPPER", "--CamelCase", "Value"])
 
-        @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap([
             ("-a", ArrayList<Option<InputArg>>([None])),
@@ -158,7 +147,6 @@ class InputArgsParserTest {
     func testUnicodeArgs(): Unit {
         let parser = inputArgsParser(["-中文", "值", "--日本語", "値"])
 
-        @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap([
             ("-中", ArrayList<Option<InputArg>>([None])),
@@ -170,7 +158,6 @@ class InputArgsParserTest {
     @TestCase
     func testComposedShortArgs(): Unit {
         let parser = inputArgsParser("-abc", "12345678", "-ca")
-        @Expect(parser.subcommands.size, 0)
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap([
             ("-a", ArrayList<Option<InputArg>>([None, None])),
@@ -180,160 +167,41 @@ class InputArgsParserTest {
     }
 
     // -----------------------------------------
-    // Test subcommands
-    // -----------------------------------------
-    @TestCase
-    func testSubcommandWithShortOptions(): Unit {
-        let parser = inputArgsParser(["build", "release", "-o", "output", "-v", "3"])
-        @Expect(parser.subcommands, [
-            InputArg("build", 0),
-            InputArg("release", 1)
-        ])
-        @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap([
-            ("-o", ArrayList<Option<InputArg>>([InputArg("output", 3)])),
-            ("-v", ArrayList<Option<InputArg>>([InputArg("3", 5)]))
-        ]))
-    }
-
-    @TestCase
-    func testSubcommandOnly(): Unit {
-        let parser = inputArgsParser(["start"])
-        @Expect(parser.subcommands, [
-            InputArg("start", 0)
-        ])
-        @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args.size, 0)
-    }
-
-    @TestCase
-    func testMultiLevelSubcommand(): Unit {
-        let parser = inputArgsParser(["git", "remote", "add", "origin", "--url", "git@example.com"])
-        @Expect(parser.subcommands, [
-            InputArg("git", 0),
-            InputArg("remote", 1),
-            InputArg("add", 2),
-            InputArg("origin", 3)
-        ])
-        @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap([
-            ("--url", ArrayList<Option<InputArg>>([InputArg("git@example.com", 5)]))
-        ]))
-    }
-
-    @TestCase
-    func testSubcommandWithMixedOptions(): Unit {
-        let parser = inputArgsParser(["docker", "run", "-it", "--rm", "--name", "myapp", "-p", "8080:80"])
-        @Expect(parser.subcommands, [
-            InputArg("docker", 0),
-            InputArg("run", 1)
-        ])
-        @Expect(parser.positionalArgs.size, 0)
-        @Expect(parser.args, HashMap([
-            ("-i", ArrayList<Option<InputArg>>([None])), // 短选项无值
-            ("-t", ArrayList<Option<InputArg>>([None])), // 短选项无值
-            ("--rm", ArrayList<Option<InputArg>>([None])), // 长选项无值
-            ("--name", ArrayList<Option<InputArg>>([InputArg("myapp", 5)])),
-            ("-p", ArrayList<Option<InputArg>>([InputArg("8080:80", 7)]))
-        ]))
-    }
-
-    @TestCase
-    func testSubcommandWithPositionalAfterOptions(): Unit {
-        let parser = inputArgsParser(["npm", "install", "--save-dev", "lodash", "express"])
-        @Expect(parser.subcommands, [
-            InputArg("npm", 0),
-            InputArg("install", 1)
-        ])
-        @Expect(parser.positionalArgs, [
-            InputArg("express", 4)
-        ])
-        @Expect(parser.args, HashMap([
-            ("--save-dev", ArrayList<Option<InputArg>>([InputArg("lodash", 3)])) // 长选项无值
-        ]))
-    }
-
-    @TestCase
-    func testComplexSubcommandScenario(): Unit {
-        let parser = inputArgsParser(
-            ["kubectl", "apply", "-f", "deployment.yaml", "--namespace", "production", "extra-arg", "--dry-run",
-                "client"])
-        @Expect(parser.subcommands, [
-            InputArg("kubectl", 0),
-            InputArg("apply", 1)
-        ])
-        @Expect(parser.positionalArgs, [
-            InputArg("extra-arg", 6)
-        ])
-        @Expect(parser.args, HashMap([
-            ("-f", ArrayList<Option<InputArg>>([InputArg("deployment.yaml", 3)])),
-            ("--namespace", ArrayList<Option<InputArg>>([InputArg("production", 5)])),
-            ("--dry-run", ArrayList<Option<InputArg>>([InputArg("client", 8)]))
-        ]))
-    }
-
-    // -----------------------------------------
     // Test positional arguments
     // -----------------------------------------
     @TestCase
     func testPositionalArgsAfterOption(): Unit {
-        let parser = inputArgsParser(["cmd", "--flag", "value", "pos1", "pos2"])
+        let parser = inputArgsParser(["pos1", "--flag", "value", "pos2", "pos3"])
 
-        @Expect(parser.subcommands, [
-            InputArg("cmd", 0)
-        ])
         @Expect(parser.positionalArgs, [
-            InputArg("pos1", 3),
-            InputArg("pos2", 4)
+            InputArg("pos1", 0),
+            InputArg("pos2", 3),
+            InputArg("pos3", 4)
         ])
         @Expect(parser.args, HashMap([
             ("--flag", ArrayList<Option<InputArg>>([InputArg("value", 2)]))
         ]))
     }
 
-    // 混合子命令、选项和位置参数
-    @TestCase
-    func testMixedCommandAndPositional(): Unit {
-        let parser = inputArgsParser(["git", "commit", "-m", "message", "file.txt", "--amend"])
-
-        @Expect(parser.subcommands, [
-            InputArg("git", 0),
-            InputArg("commit", 1)
-        ])
-        @Expect(parser.positionalArgs, [
-            InputArg("file.txt", 4)
-        ])
-        @Expect(parser.args, HashMap([
-            ("-m", ArrayList<Option<InputArg>>([InputArg("message", 3)])),
-            ("--amend", ArrayList<Option<InputArg>>([None])) // 无值选项
-        ]))
-    }
-
     // 位置参数包含特殊字符
     @TestCase
     func testPositionalArgsWithSpecialChars(): Unit {
-        let parser = inputArgsParser(["process", "--name", "worker", "file@1.txt", "dir/subdir"])
+        let parser = inputArgsParser(["--name", "worker", "file@1.txt", "dir/subdir"])
 
-        @Expect(parser.subcommands, [
-            InputArg("process", 0)
-        ])
         @Expect(parser.positionalArgs, [
-            InputArg("file@1.txt", 3),
-            InputArg("dir/subdir", 4)
+            InputArg("file@1.txt", 2),
+            InputArg("dir/subdir", 3)
         ])
         @Expect(parser.args, HashMap([
-            ("--name", ArrayList<Option<InputArg>>([InputArg("worker", 2)]))
+            ("--name", ArrayList<Option<InputArg>>([InputArg("worker", 1)]))
         ]))
     }
 
     // 边界测试：选项后无位置参数
     @TestCase
     func testNoPositionalAfterOptions(): Unit {
-        let parser = inputArgsParser(["init", "--force"])
+        let parser = inputArgsParser(["--force"])
 
-        @Expect(parser.subcommands, [
-            InputArg("init", 0)
-        ])
         @Expect(parser.positionalArgs.size, 0)
         @Expect(parser.args, HashMap([
             ("--force", ArrayList<Option<InputArg>>([None])) // 无值选项
@@ -753,5 +621,443 @@ class OnlyShortArgsTest {
         @ExpectThrows[IllegalStateException](
             Arg(r'a').short(r'c')
         )
+    }
+}
+
+@Test
+class NoArgsActionCommandTest {
+    @TestCase
+    func testNoArgsActionSingleArg(): Unit {
+        let command = Command("test")
+            .arg(Arg("verbose").action(SetTrue))
+            .noInputBuild("--verbose")
+            .action { args => 
+                @Expect(args.isEnabled("verbose"), true)
+            }
+
+        command.build([])
+    }
+
+    @TestCase
+    func testNoArgsActionWithMultipleArgs(): Unit {
+        let command = Command("test")
+            .arg(Arg("output").action(Set))
+            .arg(Arg("debug").action(SetTrue))
+            .noInputBuild("--output", "result.txt", "--debug")
+            .action { args => 
+                @Expect(args.getString("output"), "result.txt")
+                @Expect(args.isEnabled("debug"), true)
+            }
+
+        command.build([])
+    }
+
+    @TestCase
+    func testNoArgsActionWithSubcommands(): Unit {
+        let subcommand = Command("sub")
+            .arg(Arg("flag").action(SetTrue))
+            .noInputBuild("--flag")
+            .action { args => 
+                @Expect(args.isEnabled("flag"), true)
+            }
+
+        let rootCommand = Command("main")
+            .subcommand(subcommand)
+            .action  { _ => }
+
+        rootCommand.build("sub")
+    }
+
+    @TestCase
+    func testNoArgsActionIndexAdjustment(): Unit {
+        let command = Command("test")
+            .arg(Arg("file").action(Append))
+            .arg(Arg("count").action(Set))
+            .noInputBuild("--file", "file1.txt", "--file", "file2.txt", "--count", "5")
+            .action { args => 
+                let files = args.getStringArray("file")
+                @Expect(files.size, 2)
+                @Expect(files[0], "file1.txt")
+                @Expect(files[1], "file2.txt")
+                @Expect(args.get<Int64>("count"), 5)
+            }
+
+        command.build([])
+    }
+
+    @TestCase
+    func testNoArgsActionWithShortOptions(): Unit {
+        let command = Command("test")
+            .arg(Arg("config").short(r'c').action(Set))
+            .arg(Arg("output").short(r'o').action(Set))
+            .arg(Arg("verbose").short(r'v').action(SetTrue))
+            .noInputBuild("-c", "config.json", "-o", "result.txt", "-v")
+            .action { args => 
+                @Expect(args.getString("config"), "config.json")
+                @Expect(args.getString("output"), "result.txt")
+                @Expect(args.isEnabled("verbose"), true)
+            }
+
+        command.build([])
+    }
+
+    @TestCase
+    func testNoArgsActionWithPositionalArgs(): Unit {
+        let command = Command("test")
+            .arg(Arg("files").positionalArgsSet(false, 0, 1..3))
+            .arg(Arg("verbose").action(SetTrue))
+            .noInputBuild("file1.txt", "file2.txt", "--verbose")
+            .action { args => 
+                let files = args.getStringArray("files")
+                @Expect(files.size, 2)
+                @Expect(files[0], "file1.txt")
+                @Expect(files[1], "file2.txt")
+                @Expect(args.isEnabled("verbose"), true)
+            }
+
+        command.build([])
+    }
+
+    @TestCase
+    func testNoArgsActionWithMixedShortAndLongOptions(): Unit {
+        let command = Command("test")
+            .arg(Arg("config").short(r'c').action(Set))
+            .arg(Arg("output").action(Set))
+            .arg(Arg("debug").short(r'd').action(SetTrue))
+            .noInputBuild("-c", "app.conf", "--output", "/tmp/out", "-d")
+            .action { args => 
+                @Expect(args.getString("config"), "app.conf")
+                @Expect(args.getString("output"), "/tmp/out")
+                @Expect(args.isEnabled("debug"), true)
+            }
+
+        command.build([])
+    }
+
+    @TestCase
+    func testNoArgsActionWithBooleanFlags(): Unit {
+        let command = Command("test")
+            .arg(Arg("verbose").short(r'v').action(SetTrue))
+            .arg(Arg("quiet").short(r'q').action(SetTrue))
+            .arg(Arg("debug").short(r'd').action(SetTrue))
+            .noInputBuild("-v", "-q", "-d")
+            .action { args => 
+                @Expect(args.isEnabled("verbose"), true)
+                @Expect(args.isEnabled("quiet"), true)
+                @Expect(args.isEnabled("debug"), true)
+            }
+
+        command.build([])
+    }
+
+    @TestCase
+    func testNoArgsActionWithAppendAction(): Unit {
+        let command = Command("test")
+            .arg(Arg("files").action(Append))
+            .arg(Arg("verbose").action(SetTrue))
+            .noInputBuild("--files", "file1.txt", "--files", "file2.txt", "--verbose", "--files", "file3.txt")
+            .action { args => 
+                let files = args.getStringArray("files")
+                @Expect(files.size, 3)
+                @Expect(files[0], "file1.txt")
+                @Expect(files[1], "file2.txt")
+                @Expect(files[2], "file3.txt")
+                @Expect(args.isEnabled("verbose"), true)
+            }
+
+        command.build([])
+    }
+
+    @TestCase
+    func testNoArgsActionWithSetFalseAction(): Unit {
+        let command = Command("test")
+            .arg(Arg("silent").action(SetFalse))
+            .arg(Arg("quiet").action(SetFalse))
+            .noInputBuild("--silent", "--quiet")
+            .action { args => 
+                @Expect(args.isEnabled("silent"), false)
+                @Expect(args.isEnabled("quiet"), false)
+            }
+
+        command.build([])
+    }
+
+    @TestCase
+    func testNoArgsActionWithComplexNestedSubcommands(): Unit {
+        let nestedCommand = Command("nested")
+            .arg(Arg("deep").action(SetTrue))
+            .noInputBuild("--deep")
+            .action { args => 
+                @Expect(args.isEnabled("deep"), true)
+            }
+
+        let subCommand = Command("sub")
+            .subcommand(nestedCommand)
+            .arg(Arg("flag").action(SetTrue))
+            .noInputBuild("--flag")
+            .action { args => 
+                @Expect(args.isEnabled("flag"), true)
+            }
+
+        let rootCommand = Command("main")
+            .subcommand(subCommand)
+            .action { _ => }
+
+        rootCommand.build("sub", "nested")
+    }
+
+    @TestCase
+    func testNoArgsActionWithRequiredArgs(): Unit {
+        let command = Command("test")
+            .arg(Arg("input").action(Set).required(true))
+            .arg(Arg("output").action(Set).required(true))
+            .noInputBuild("--input", "data.txt", "--output", "result.txt")
+            .action { args => 
+                @Expect(args.getString("input"), "data.txt")
+                @Expect(args.getString("output"), "result.txt")
+            }
+
+        command.build([])
+    }
+
+    @TestCase
+    func testNoArgsActionWithDefaultValues(): Unit {
+        let command = Command("test")
+            .arg(Arg("format").action(Set).defaultValue(["json"]))
+            .arg(Arg("verbose").action(SetTrue))
+            .noInputBuild("--verbose")
+            .action { args => 
+                // Default value should be used when not specified in noArgsAction
+                @Expect(args.getString("format"), "json")
+                @Expect(args.isEnabled("verbose"), true)
+            }
+
+        command.build([])
+    }
+
+    @TestCase
+    func testNoArgsActionWithSpecialCharacters(): Unit {
+        let command = Command("test")
+            .arg(Arg("path").action(Set))
+            .arg(Arg("pattern").action(Set))
+            .noInputBuild("--path", "/usr/local/bin", "--pattern", "*.txt")
+            .action { args => 
+                @Expect(args.getString("path"), "/usr/local/bin")
+                @Expect(args.getString("pattern"), "*.txt")
+            }
+
+        command.build([])
+    }
+
+    @TestCase
+    func testNoArgsActionWithNumericValues(): Unit {
+        let command = Command("test")
+            .arg(Arg("count").action(Set))
+            .arg(Arg("threshold").action(Set))
+            .arg(Arg("verbose").action(SetTrue))
+            .noInputBuild("--count", "42", "--threshold", "3.14", "--verbose")
+            .action { args => 
+                @Expect(args.getString("count"), "42")
+                @Expect(args.getString("threshold"), "3.14")
+                @Expect(args.isEnabled("verbose"), true)
+            }
+
+        command.build([])
+    }
+
+    @TestCase
+    func testNoArgsActionWithUnicodeValues(): Unit {
+        let command = Command("test")
+            .arg(Arg("name").action(Set))
+            .arg(Arg("description").action(Set))
+            .noInputBuild("--name", "测试", "--description", "这是一个测试")
+            .action { args => 
+                @Expect(args.getString("name"), "测试")
+                @Expect(args.getString("description"), "这是一个测试")
+            }
+
+        command.build([])
+    }
+
+    @TestCase
+    func testNoArgsActionWithEmptyStringValues(): Unit {
+        let command = Command("test")
+            .arg(Arg("title").action(Set))
+            .arg(Arg("message").action(Set))
+            .noInputBuild("--title", "", "--message", "")
+            .action { args => 
+                @Expect(args.getString("title"), "")
+                @Expect(args.getString("message"), "")
+            }
+
+        command.build([])
+    }
+
+    @TestCase
+    func testNoArgsActionWithSpacesInValues(): Unit {
+        let command = Command("test")
+            .arg(Arg("title").action(Set))
+            .arg(Arg("description").action(Set))
+            .noInputBuild("--title", "Hello World", "--description", "This is a test description")
+            .action { args => 
+                @Expect(args.getString("title"), "Hello World")
+                @Expect(args.getString("description"), "This is a test description")
+            }
+
+        command.build([])
+    }
+
+    @TestCase
+    func testNoArgsActionChaining(): Unit {
+        let command = Command("test")
+            .arg(Arg("verbose").action(SetTrue))
+            .arg(Arg("debug").action(SetTrue))
+            .noInputBuild("--verbose")
+            .noInputBuild("--debug")
+            .action { args => 
+                // The last noArgsAction should take precedence
+                @Expect(args.isEnabled("verbose"), false)
+                @Expect(args.isEnabled("debug"), true)
+            }
+
+        command.build([])
+    }
+}
+
+@Test
+class TargetCommandMatchTest {
+    // Test basic subcommand extraction
+    @TestCase
+    func testBasicSubcommandExtraction(): Unit {
+        let subcommand = Command("sub")
+        let rootCommand = Command("root").subcommand(subcommand)
+        
+        let (targetCommand, remainingArgs) = targetCommandMatch(rootCommand, ["sub", "arg1", "arg2"])
+        
+        @Expect(targetCommand.name, "sub")
+        @Expect(remainingArgs, ["arg1", "arg2"])
+    }
+
+    // Test nested subcommand extraction
+    @TestCase
+    func testNestedSubcommandExtraction(): Unit {
+        let nestedCommand = Command("nested")
+        let subcommand = Command("sub").subcommand(nestedCommand)
+        let rootCommand = Command("root").subcommand(subcommand)
+        
+        let (targetCommand, remainingArgs) = targetCommandMatch(rootCommand, ["sub", "nested", "arg1", "arg2"])
+        
+        @Expect(targetCommand.name, "nested")
+        @Expect(remainingArgs, ["arg1", "arg2"])
+    }
+
+    // Test stopping at options (arguments starting with -)
+    @TestCase
+    func testStopAtOptions(): Unit {
+        let subcommand = Command("sub")
+        let rootCommand = Command("root").subcommand(subcommand)
+        
+        let (targetCommand, remainingArgs) = targetCommandMatch(rootCommand, ["sub", "--option", "value", "arg1"])
+        
+        @Expect(targetCommand.name, "sub")
+        @Expect(remainingArgs, ["--option", "value", "arg1"])
+    }
+
+    // Test no subcommands found
+    @TestCase
+    func testNoSubcommandsFound(): Unit {
+        let rootCommand = Command("root")
+        
+        let (targetCommand, remainingArgs) = targetCommandMatch(rootCommand, ["arg1", "arg2", "arg3"])
+        
+        @Expect(targetCommand.name, "root")
+        @Expect(remainingArgs, ["arg1", "arg2", "arg3"])
+    }
+
+    // Test partial subcommand matching
+    @TestCase
+    func testPartialSubcommandMatching(): Unit {
+        let subcommand1 = Command("sub1")
+        let subcommand2 = Command("sub2")
+        let rootCommand = Command("root").subcommand(subcommand1).subcommand(subcommand2)
+        
+        // First argument matches sub1, second doesn't match any subcommand
+        let (targetCommand, remainingArgs) = targetCommandMatch(rootCommand, ["sub1", "unknown", "arg1"])
+        
+        @Expect(targetCommand.name, "sub1")
+        @Expect(remainingArgs, ["unknown", "arg1"])
+    }
+
+    // Test with short options
+    @TestCase
+    func testStopAtShortOptions(): Unit {
+        let subcommand = Command("sub")
+        let rootCommand = Command("root").subcommand(subcommand)
+        
+        let (targetCommand, remainingArgs) = targetCommandMatch(rootCommand, ["sub", "-v", "arg1"])
+        
+        @Expect(targetCommand.name, "sub")
+        @Expect(remainingArgs, ["-v", "arg1"])
+    }
+
+    // Test with composed short options
+    @TestCase
+    func testStopAtComposedShortOptions(): Unit {
+        let subcommand = Command("sub")
+        let rootCommand = Command("root").subcommand(subcommand)
+        
+        let (targetCommand, remainingArgs) = targetCommandMatch(rootCommand, ["sub", "-abc", "arg1"])
+        
+        @Expect(targetCommand.name, "sub")
+        @Expect(remainingArgs, ["-abc", "arg1"])
+    }
+
+    // Test empty input arguments
+    @TestCase
+    func testEmptyInputArguments(): Unit {
+        let rootCommand = Command("root")
+        
+        let (targetCommand, remainingArgs) = targetCommandMatch(rootCommand, [])
+        
+        @Expect(targetCommand.name, "root")
+        @Expect(remainingArgs.isEmpty(), true)
+    }
+
+    // Test only subcommands without additional arguments
+    @TestCase
+    func testOnlySubcommands(): Unit {
+        let subcommand = Command("sub")
+        let rootCommand = Command("root").subcommand(subcommand)
+        
+        let (targetCommand, remainingArgs) = targetCommandMatch(rootCommand, ["sub"])
+        
+        @Expect(targetCommand.name, "sub")
+        @Expect(remainingArgs.isEmpty(), true)
+    }
+
+    // Test deep nested subcommands
+    @TestCase
+    func testDeepNestedSubcommands(): Unit {
+        let level3 = Command("level3")
+        let level2 = Command("level2").subcommand(level3)
+        let level1 = Command("level1").subcommand(level2)
+        let rootCommand = Command("root").subcommand(level1)
+        
+        let (targetCommand, remainingArgs) = targetCommandMatch(rootCommand, ["level1", "level2", "level3", "arg1"])
+        
+        @Expect(targetCommand.name, "level3")
+        @Expect(remainingArgs, ["arg1"])
+    }
+
+    // Test mixed subcommands and positional arguments
+    @TestCase
+    func testMixedSubcommandsAndPositionalArgs(): Unit {
+        let subcommand = Command("sub")
+        let rootCommand = Command("root").subcommand(subcommand)
+        
+        let (targetCommand, remainingArgs) = targetCommandMatch(rootCommand, ["sub", "pos1", "--option", "value", "pos2"])
+        
+        @Expect(targetCommand.name, "sub")
+        @Expect(remainingArgs, ["pos1", "--option", "value", "pos2"])
     }
 }

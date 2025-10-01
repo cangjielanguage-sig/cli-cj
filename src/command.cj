@@ -9,6 +9,7 @@ public class Command {
     var _usage = None<String>
     var _help = None<String>
     var _action = None<(ArgMatch) -> Unit>
+    var _noInputBuild = None<Array<String>>
     var maxSubcommandOrArgSize = 0
     // i64方便output转换为空格数量
     var _ident = 2i64
@@ -131,6 +132,12 @@ public class Command {
         this
     }
 
+    public func noInputBuild(args: Array<String>): This {
+        this._noInputBuild = args
+
+        this
+    }
+
     public func helpIdent(helpIdent: Int64): This {
         this._helpIdent = helpIdent
 
@@ -143,7 +150,7 @@ public class Command {
 
     
     public func build(input: Array<String>): Unit {
-        this |> checkCommandAction |> addHelpArg |> {command => inputMatch(command, input)}
+        this |> checkCommandAction |> addHelpArg |> {command => inputMatch(command, inputArgs: input)}
     }
 }
 
