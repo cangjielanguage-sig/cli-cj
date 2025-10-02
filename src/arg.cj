@@ -23,6 +23,7 @@ public class Arg {
         this.shortOnly = true
     }
 
+    // 异常: IllegalStateException
     public func short(short: Rune): This {
         if (this.shortOnly) {
             throw IllegalStateException("Short argument \"-${this.name}\" should not be set twice.")

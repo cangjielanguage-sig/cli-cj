@@ -5,11 +5,20 @@ import std.env.getCommandLine
 import std.deriving.*
 import std.sort.sort
 
-func inputMatch(command: Command, input: Array<String>): Unit {
-    let argsParser = inputArgsParser(input)
+func inputMatch(command: Command, inputArgs!: Array<String> = getCommandLine()[1..]): Unit {
+    // First extract subcommands from raw input to determine target command
+    var (targetCommand, remainingArgs) = targetCommandMatch(command, inputArgs)
+    
+    // Handle noArgsAction case after finding target command
+    if (remainingArgs.isEmpty() && let Some(action) <- targetCommand._noInputBuild) {
+        (targetCommand, remainingArgs) = targetCommandMatch(targetCommand, action)
+    }
+    
+    // Then parse the remaining arguments
+    let argsParser = inputArgsParser(remainingArgs)
 
-    let (targetCommand, args) = try {
-        inputArgsAnalyze(command, argsParser)
+    let args = try {
+        inputArgsAnalyze(targetCommand, argsParser)
     } catch (e: CliException) {
         handleCliException(e)
     }
@@ -17,16 +26,10 @@ func inputMatch(command: Command, input: Array<String>): Unit {
     commandExec(targetCommand, args)
 }
 
-func inputMatch(command: Command): Unit {
-    inputMatch(command, getCommandLine()[1..])
-}
-
 func inputArgsParser(inputArgs: Array<String>): ArgsParser {
     let iter = inputArgs.iterator().enumerate().peekable()
-    let subcommands = ArrayList<InputArg>()
     let positionalArgs = ArrayList<InputArg>()
     let args = HashMap<String, ArrayList<Option<InputArg>>>()
-    var isArg = false
 
     while (let Some((index, _inputArg)) <- iter.next()) {
         let inputArg = match (_inputArg.startsWith("-")) {
@@ -53,16 +56,9 @@ func inputArgsParser(inputArgs: Array<String>): ArgsParser {
                 "-" + (shortRunes.last?.toString() ?? "")
             case true => _inputArg
             case false =>
-                if (isArg) {
-                    positionalArgs.add(InputArg(_inputArg, index))
-                } else {
-                    subcommands.add(InputArg(_inputArg, index))
-                }
-
+                positionalArgs.add(InputArg(_inputArg, index))
                 continue
         }
-
-        isArg = true
 
         let value = match (iter.peek()) {
             case Some((i, v)) where !v.startsWith("-") =>
@@ -77,7 +73,7 @@ func inputArgsParser(inputArgs: Array<String>): ArgsParser {
         }
     }
 
-    ArgsParser(subcommands.toArray(), positionalArgs.toArray(), args)
+    ArgsParser(positionalArgs.toArray(), args)
 }
 
 class Peekable<T> <: Iterator<T> {
@@ -85,7 +81,7 @@ class Peekable<T> <: Iterator<T> {
 
     Peekable(private let iter: Iterator<T>) {}
 
-    func peek() {
+    func peek(): Option<T> {
         if (this.peeked.isNone()) {
             this.peeked = this.iter.next()
         }
@@ -109,26 +105,38 @@ extend<T> Iterator<T> {
     }
 }
 
-func inputArgsAnalyze(command: Command, argsParser: ArgsParser) {
-    let (targetCommand, positionalArgs) = match (argsParser.subcommands.isEmpty()) {
-        case true => (command, Array<InputArg>())
-        case false => targetCommandMatch(command, argsParser.subcommands)
-    }
+func inputArgsAnalyze(command: Command, argsParser: ArgsParser): HashMap<String, ArrayList<InputArg>> {
+    let args = getArgs(command, argsParser.args, argsParser.positionalArgs)
 
-    let args = getArgs(targetCommand, argsParser.args, positionalArgs.concat(argsParser.positionalArgs))
-
-    (targetCommand, args)
+    args
 }
 
-func targetCommandMatch(command: Command, userCommands: Array<InputArg>): (Command, Array<InputArg>) {
-    if (!userCommands.isEmpty()) {
-        match (command._subcommands.get(userCommands[0].name)) {
-            case None => (command, userCommands.toArray())
-            case Some(t) => targetCommandMatch(t, userCommands[1..])
+func targetCommandMatch(command: Command, inputArgs: Array<String>): (Command, Array<String>) {
+    var remainingArgs = ArrayList<String>()
+    var currentCommand = command
+    var processedCount = 0
+    
+    for (arg in inputArgs) {
+        // Stop extracting subcommands when we encounter an option (starts with -)
+        if (arg.startsWith("-")) {
+            break
         }
-    } else {
-        (command, userCommands.toArray())
+        
+        // Try to match subcommand
+        match (currentCommand._subcommands.get(arg)) {
+            case Some(subcommand) => 
+                currentCommand = subcommand
+                processedCount++
+            case None => 
+                // Not a subcommand, stop subcommand matching
+                break
+        }
     }
+    
+    // Add all remaining arguments (including the ones we didn't process as subcommands)
+    remainingArgs.add(all: inputArgs[processedCount..])
+    
+    (currentCommand, remainingArgs.toArray())
 }
 
 // 异常: MissingRequiredArgumentException
@@ -191,7 +199,7 @@ func argLongShortCombine(command: Command, _args: HashMap<String, ArrayList<Opti
 }
 
 // 因为这一步就把SetTrue和SetFalse处理完了，所以Option<InputArg>就没有存在的必要了
-// 异常: MissingArgumentValueException
+// 异常: MissingArgumentValueException, TerminationException
 func argActionExec(command: Command, arg: HashMap<String, ArrayList<Option<InputArg>>>): (HashMap<String, ArrayList<InputArg>>, 
     Array<InputArg>) {
     let resultArgs = HashMap<String, ArrayList<InputArg>>()
@@ -231,6 +239,7 @@ func argActionExec(command: Command, arg: HashMap<String, ArrayList<Option<Input
     (resultArgs, positionalArgs.toArray())
 }
 
+// 异常: IllegalArgumentException, InvalidArgumentException
 func setPositionalArgs(command: Command, args: HashMap<String, ArrayList<InputArg>>, _positionalArgs: Array<InputArg>): HashMap<String,
     ArrayList<InputArg>> {
     let positionalArgs = _positionalArgs.iterator().peekable()
@@ -300,8 +309,7 @@ func commandExec(command: Command, _args: HashMap<String, ArrayList<InputArg>>) 
 }
 
 struct ArgsParser {
-    ArgsParser(let subcommands: Array<InputArg>, let positionalArgs: Array<InputArg>,
-        let args: HashMap<String, ArrayList<Option<InputArg>>>) {}
+    ArgsParser(let positionalArgs: Array<InputArg>, let args: HashMap<String, ArrayList<Option<InputArg>>>) {}
 }
 
 // 派生的ToString, Equatable是给测试代码使用
