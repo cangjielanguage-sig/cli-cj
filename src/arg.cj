@@ -94,8 +94,7 @@ public class Arg {
         }
 
         if (this.positionalArgsSetting.isNone()) {
-            this.positionalArgsSetting = PositionalArgsSetting(onlyPositionalArgs, priority,
-                InputCountRange(min, max))
+            this.positionalArgsSetting = PositionalArgsSetting(onlyPositionalArgs, priority, InputCountRange(min, max))
         }
 
         this

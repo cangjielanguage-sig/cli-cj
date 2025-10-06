@@ -148,7 +148,6 @@ public class Command {
         this |> checkCommandAction |> addHelpArg |> inputMatch
     }
 
-    
     public func build(input: Array<String>): Unit {
         this |> checkCommandAction |> addHelpArg |> {command => inputMatch(command, inputArgs: input)}
     }

@@ -5,10 +5,10 @@ import std.env.{getStdErr, exit}
 
 func handleCliException(e: CliException): Nothing {
     match (e) {
-        case ex: TerminationException => 
+        case ex: TerminationException =>
             ex.f()
             exit(0)
-        case _ => 
+        case _ =>
             getStdErr().writeln(e.diplayMessage)
             exit(1)
     }

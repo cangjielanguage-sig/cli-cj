@@ -8,12 +8,12 @@ import std.sort.sort
 func inputMatch(command: Command, inputArgs!: Array<String> = getCommandLine()[1..]): Unit {
     // First extract subcommands from raw input to determine target command
     var (targetCommand, remainingArgs) = targetCommandMatch(command, inputArgs)
-    
+
     // Handle noArgsAction case after finding target command
     if (remainingArgs.isEmpty() && let Some(action) <- targetCommand._noInputBuild) {
         (targetCommand, remainingArgs) = targetCommandMatch(targetCommand, action)
     }
-    
+
     // Then parse the remaining arguments
     let (args, positionalArgs) = inputArgsParser(remainingArgs)
 
@@ -127,27 +127,27 @@ func targetCommandMatch(command: Command, inputArgs: Array<String>): (Command, A
     var remainingArgs = ArrayList<String>()
     var currentCommand = command
     var processedCount = 0
-    
+
     for (arg in inputArgs) {
         // Stop extracting subcommands when we encounter an option (starts with -)
         if (arg.startsWith("-")) {
             break
         }
-        
+
         // Try to match subcommand
         match (currentCommand._subcommands.get(arg)) {
-            case Some(subcommand) => 
+            case Some(subcommand) =>
                 currentCommand = subcommand
                 processedCount++
-            case None => 
+            case None =>
                 // Not a subcommand, stop subcommand matching
                 break
         }
     }
-    
+
     // Add all remaining arguments (including the ones we didn't process as subcommands)
     remainingArgs.add(all: inputArgs[processedCount..])
-    
+
     (currentCommand, remainingArgs.toArray())
 }
 
@@ -304,7 +304,6 @@ func commandExec(command: Command, _args: HashMap<String, ArrayList<InputArg>>) 
 
     command._action.getOrThrow {NoneValueException("Unexpected exception, please report!")}(ArgMatch(args))
 }
-
 
 // 派生的ToString, Equatable是给测试代码使用
 @Derive[ToString, Equatable]
