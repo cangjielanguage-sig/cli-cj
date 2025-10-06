@@ -15,18 +15,18 @@ func inputMatch(command: Command, inputArgs!: Array<String> = getCommandLine()[1
     }
     
     // Then parse the remaining arguments
-    let argsParser = inputArgsParser(remainingArgs)
+    let (args, positionalArgs) = inputArgsParser(remainingArgs)
 
-    let args = try {
-        inputArgsAnalyze(targetCommand, argsParser)
+    let finalArgs = try {
+        inputArgsAnalyze(targetCommand, args, positionalArgs)
     } catch (e: CliException) {
         handleCliException(e)
     }
 
-    commandExec(targetCommand, args)
+    commandExec(targetCommand, finalArgs)
 }
 
-func inputArgsParser(inputArgs: Array<String>): ArgsParser {
+func inputArgsParser(inputArgs: Array<String>): (HashMap<String, ArrayList<?InputArg>>, Array<InputArg>) {
     let iter = inputArgs.iterator().enumerate().peekable()
     let positionalArgs = ArrayList<InputArg>()
     let args = HashMap<String, ArrayList<Option<InputArg>>>()
@@ -73,7 +73,7 @@ func inputArgsParser(inputArgs: Array<String>): ArgsParser {
         }
     }
 
-    ArgsParser(positionalArgs.toArray(), args)
+    (args, positionalArgs.toArray())
 }
 
 class Peekable<T> <: Iterator<T> {
@@ -108,7 +108,8 @@ extend<T> Iterator<T> {
 func inputArgsAnalyze(command: Command, argsParser: ArgsParser): HashMap<String, ArrayList<InputArg>> {
     let args = getArgs(command, argsParser.args, argsParser.positionalArgs)
 
-    args
+func inputArgsAnalyze(command: Command, args: HashMap<String, ArrayList<?InputArg>>, positionalArgs: Array<InputArg>): HashMap<String,
+    ArrayList<InputArg>> {
 }
 
 func targetCommandMatch(command: Command, inputArgs: Array<String>): (Command, Array<String>) {
@@ -308,9 +309,6 @@ func commandExec(command: Command, _args: HashMap<String, ArrayList<InputArg>>) 
     command._action.getOrThrow {NoneValueException("Unexpected exception, please report!")}(ArgMatch(args))
 }
 
-struct ArgsParser {
-    ArgsParser(let positionalArgs: Array<InputArg>, let args: HashMap<String, ArrayList<Option<InputArg>>>) {}
-}
 
 // 派生的ToString, Equatable是给测试代码使用
 @Derive[ToString, Equatable]
