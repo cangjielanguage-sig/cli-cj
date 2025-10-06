@@ -105,11 +105,22 @@ extend<T> Iterator<T> {
     }
 }
 
-func inputArgsAnalyze(command: Command, argsParser: ArgsParser): HashMap<String, ArrayList<InputArg>> {
-    let args = getArgs(command, argsParser.args, argsParser.positionalArgs)
-
+/**
+ * @throws MissingRequiredArgumentException 若缺少必需选项
+ */
 func inputArgsAnalyze(command: Command, args: HashMap<String, ArrayList<?InputArg>>, positionalArgs: Array<InputArg>): HashMap<String,
     ArrayList<InputArg>> {
+    let fullArgs = argLongShortCombine(command, args)
+
+    let (checkedArgs, _positionalArgs) = argActionExec(command, fullArgs)
+
+    let finalArgs = setPositionalArgs(command, checkedArgs, positionalArgs.concat(_positionalArgs))
+
+    if (!finalArgs.keys().contains(all: command.requireArgs)) {
+        throw MissingRequiredArgumentException(finalArgs.keys().toArray(), command.requireArgs.toArray())
+    }
+
+    finalArgs
 }
 
 func targetCommandMatch(command: Command, inputArgs: Array<String>): (Command, Array<String>) {
@@ -138,21 +149,6 @@ func targetCommandMatch(command: Command, inputArgs: Array<String>): (Command, A
     remainingArgs.add(all: inputArgs[processedCount..])
     
     (currentCommand, remainingArgs.toArray())
-}
-
-// 异常: MissingRequiredArgumentException
-func getArgs(command: Command, _args: HashMap<String, ArrayList<Option<InputArg>>>, positionalArgs: Array<InputArg>) {
-    let fullArgs = argLongShortCombine(command, _args)
-
-    let (checkedArgs, _positionalArgs) = argActionExec(command, fullArgs)
-
-    let finalArgs = setPositionalArgs(command, checkedArgs, positionalArgs.concat(_positionalArgs))
-
-    if (!finalArgs.keys().contains(all: command.requireArgs)) {
-        throw MissingRequiredArgumentException(finalArgs.keys().toArray(), command.requireArgs.toArray())
-    }
-
-    finalArgs
 }
 
 // 通过该函数后, args只留下无前缀长参数名
