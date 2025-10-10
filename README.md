@@ -169,8 +169,12 @@ cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
 *   **`.about(about: String)`:** 设置命令的简短描述，显示在帮助信息中。
 *   **`.usage(usage: String)`:** 设置命令的自定义用法字符串（可选）。
 *   **`.group(group: String)`:** 将命令分配给帮助输出中的特定组（默认为 "Commands"）。
+*   **`.arg(arg: Arg): This`:** 向当前命令添加参数
+*   **`.args(args: Array<Arg>): This`:** 批量添加多个参数。
 *   **`.action(action: (ArgMatch) -> Unit)`:** 设置在调用命令时要执行的动作。动作是一个函数，它接受一个 `ArgMatch` 对象作为输入，提供对已解析参数的访问。
+*   **`.noInputBuild(args: Array<String>): This`:** 设置当命令在没有提供任何输入参数时使用的默认参数。这允许为无输入参数命令定义默认行为。
 *   **`.subcommand(subcommand: Command)`:** 向当前命令添加子命令。您可以嵌套子命令以创建复杂的 CLI 结构。
+*   **`.subcommands(subcommands: Array<Command>): This`:** 批量添加多个子命令。
 *   **`.build()`:** 启动 CLI 应用程序，处理命令行参数并执行相应的命令动作。
 *   **`.ident(ident: Int64)`:** 设置子命令和参数帮助输出的缩进级别。
 *   **`.helpIdent(helpIdent: Int64)`:** 设置参数和子命令帮助输出中帮助文本本身的缩进级别。
@@ -180,6 +184,8 @@ cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
 使用 `Arg` 类为命令定义参数。
 
 * **`Arg(name: String)`:** 创建一个具有给定长名称的新参数（例如，`--name`）。
+
+* **`Arg(short: Rune)`:** 创建一个仅具有短名称的参数（例如，`-n`）。这种参数在帮助信息中只显示短名称。
 
 * **`.short(short: Rune)`:** 为参数设置一个短名称（例如，`-n`）。
 
@@ -262,7 +268,30 @@ func createFileCommand(): Command {
         .action {
             args => println("请使用 'mytool file --help' 查看文件操作相关命令。")
         }
-        .subcommand(createFileCountCommand())
+        .subcommands([createFileCountCommand(), createFileListCommand()]) // 批量添加子命令
+}
+
+// 创建 'file list' 子命令 - 使用批量参数添加
+func createFileListCommand(): Command {
+    Command("list")
+        .about("列出文件")
+        .usage("mytool file list [--all] [--size] [--time]")
+        .args(
+            Arg(r'a').help("显示所有文件"), // 仅短名称参数
+            Arg("size").short(r's').help("显示文件大小"),
+            Arg("time").short(r't').help("显示修改时间")
+        )
+        .action { args =>
+            if (args.isEnabled("a")) {
+                println("显示所有文件...")
+            }
+            if (args.isEnabled("size")) {
+                println("显示文件大小...")
+            }
+            if (args.isEnabled("time")) {
+                println("显示修改时间...")
+            }
+        }
 }
 
 // 创建 'file count' 子命令
@@ -308,6 +337,7 @@ func createNetworkPingCommand(): Command {
             .help("要 ping 的主机名或 IP 地址").required(true))
         .arg(Arg("count") // 链式添加参数
             .short(r'c').defaultValue(4).help("要发送的 ping 包数量"))
+        .noInputBuild("--host", "localhost") // 无输入参数时默认ping本地主机
         .action {
             args =>
             let host = args.getString("host")
@@ -325,6 +355,7 @@ func createDownloadCommand(): Command {
         .usage("mytool network download [--verbose] url")
         .arg(Arg("verbose").action(ArgAction.SetTrue).help("设置是否打印具体下载过程"))
         .arg(Arg("url").positionalArgsSet(true, 0, max: 1))
+        .noInputBuild("--verbose", "https://example.com/default.txt") // 无输入参数时使用默认URL和详细模式
         .action {
             args => if (args.isEnabled("verbose")) {
                 "开启详细过程打印\n" |> println
@@ -339,10 +370,14 @@ main(): Unit {
     Command("ping")
         .about("向网络主机发送 ICMP 回显请求。")
         .usage("mytool network ping --host <host> [--count <count>]")
-        .arg(Arg("host") // 链式添加参数
-            .help("要 ping 的主机名或 IP 地址").required(true))
-        .arg(Arg("count") // 链式添加参数
-            .short(r'c').defaultValue(4).help("要发送的 ping 包数量"))
+        .args(
+            Arg("host")
+                .help("要 ping 的主机名或 IP 地址")
+                .required(true),
+            Arg("count").short(r'c')
+                .defaultValue(4)
+                .help("要发送的 ping 包数量")
+        )
         .action {
             args =>
             let host = args.getString("host")
@@ -351,9 +386,11 @@ main(): Unit {
             println("正在 ping ${host} ${count} 次...")
             // ... ping 逻辑 ...
         }
-        .subcommand(createFileCommand())
-        .subcommand(createNetworkCommand())
-        .subcommand(createDownloadCommand())
+        .subcommands(
+            createFileCommand(),
+            createNetworkCommand(),
+            createDownloadCommand()
+        )
         .build()
 }
 
