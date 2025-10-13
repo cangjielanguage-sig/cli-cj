@@ -190,7 +190,9 @@ func addHelpArg(command: Command): Command {
         addHelpArg(subcommand)
     }
 
-    command.arg(Arg("help").short(r'h').action(Terminate {
+    command._args.add("help", Arg("help").short(r'h').action(Terminate {
         getStdOut().writeln(helpPrint(command))
     }).help("打印帮助信息"))
+
+    command
 }
