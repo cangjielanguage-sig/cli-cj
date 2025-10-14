@@ -16,6 +16,7 @@ public class Command {
     var _helpIdent = 6i64
     let _args = HashMap<String, Arg>()
     let _subcommands = HashMap<String, Command>()
+    let _aliases = ArrayList<String>()
     let shortArgNames = HashMap<String, String>()
     let requireArgs = ArrayList<String>()
     let setValueArgs = ArrayList<String>()
@@ -96,6 +97,24 @@ public class Command {
         this
     }
 
+    public func alias(alias: String): This {
+        if (this._aliases.contains(alias)) {
+            throw IllegalArgumentException("重复别名: ${alias}")
+        }
+        this._aliases.add(alias)
+
+        this
+    }
+
+    
+    public func aliases(aliases: Array<String>): This {
+        for (a in aliases) {
+            this.alias(a)
+        }
+
+        this
+    }
+
     public func about(about: String): This {
         this._about = Some(about)
 
@@ -171,7 +190,9 @@ func addHelpArg(command: Command): Command {
         addHelpArg(subcommand)
     }
 
-    command.arg(Arg("help").short(r'h').action(Terminate {
+    command._args.add("help", Arg("help").short(r'h').action(Terminate {
         getStdOut().writeln(helpPrint(command))
     }).help("打印帮助信息"))
+
+    command
 }

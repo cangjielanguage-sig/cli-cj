@@ -124,7 +124,6 @@ func inputArgsAnalyze(command: Command, args: HashMap<String, ArrayList<?InputAr
 }
 
 func targetCommandMatch(command: Command, inputArgs: Array<String>): (Command, Array<String>) {
-    var remainingArgs = ArrayList<String>()
     var currentCommand = command
     var processedCount = 0
 
@@ -140,15 +139,24 @@ func targetCommandMatch(command: Command, inputArgs: Array<String>): (Command, A
                 currentCommand = subcommand
                 processedCount++
             case None =>
-                // Not a subcommand, stop subcommand matching
-                break
-        }
+                var found = false
+                for (cmd in currentCommand._subcommands.values()) {
+                    if (cmd._aliases.contains(arg)) {
+                        currentCommand = cmd
+                        processedCount++
+                        found = true
+                    }
+                }
+                if (found) {
+                    continue
+                } else {
+                    break
+                }
+            }        
     }
 
-    // Add all remaining arguments (including the ones we didn't process as subcommands)
-    remainingArgs.add(all: inputArgs[processedCount..])
-
-    (currentCommand, remainingArgs.toArray())
+    // since inputs are from command line(getCommandList), slice here is safe
+    (currentCommand, inputArgs[processedCount..])
 }
 
 // 通过该函数后, args只留下无前缀长参数名
