@@ -75,11 +75,18 @@ public class Command {
         this
     }
 
-    // 异常: IllegalArgumentException
+    /**
+     * @throws IllegalArgumentException 当子命令名重复或子命令别名冲突
+     */
     public func subcommand(subcommand: Command): This {
-        match (this._subcommands.get(subcommand.name)) {
-            case Some(t) => throw IllegalArgumentException("重复定义: ${subcommand.name}")
-            case None => this._subcommands.add(subcommand.name, subcommand)
+        if (let Some(_) <- this._subcommands.add(subcommand.name, subcommand)){
+            throw IllegalArgumentException("重复定义：${subcommand.name}")
+        }
+
+        for (a in subcommand._aliases){
+            if (let Some(_) <- this._subcommands.add(a,subcommand)){
+                throw IllegalArgumentException("别名冲突：${a}")
+            }
         }
 
         if (subcommand.name.size > this.maxSubcommandOrArgSize) {
@@ -98,9 +105,6 @@ public class Command {
     }
 
     public func alias(alias: String): This {
-        if (this._aliases.contains(alias)) {
-            throw IllegalArgumentException("重复别名: ${alias}")
-        }
         this._aliases.add(alias)
 
         this

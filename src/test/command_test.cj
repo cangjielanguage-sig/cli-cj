@@ -163,13 +163,6 @@ class CommandAliasTest {
     }
     
     @TestCase
-    func testDuplicateAliasThrowsException() {
-        @ExpectThrows[IllegalArgumentException] (
-            Command("test").alias("a").alias("a")  // Adding duplicate alias
-        )
-    }
-    
-    @TestCase
     func testRegularNameStillWorksAfterAliasAdded() {
         let subcommand = Command("sub").alias("s")
         let rootCommand = Command("root").subcommand(subcommand)
