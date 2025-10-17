@@ -76,14 +76,14 @@ func inputArgsParser(inputArgs: Array<String>): (HashMap<String, ArrayList<?Inpu
     (args, positionalArgs.toArray())
 }
 
-class Peekable<T> <: Iterator<T> {
+class PeekableIterator<T> <: Iterator<T> {
     private var peeked = None<T>
 
-    Peekable(private let iter: Iterator<T>) {}
+    PeekableIterator(private let it: Iterator<T>) {}
 
-    func peek(): Option<T> {
+    public func peek(): Option<T> {
         if (this.peeked.isNone()) {
-            this.peeked = this.iter.next()
+            this.peeked = this.it.next()
         }
 
         this.peeked
@@ -92,16 +92,16 @@ class Peekable<T> <: Iterator<T> {
     public func next(): Option<T> {
         match (peeked) {
             case Some(t) =>
-                this.peeked = this.iter.next()
+                this.peeked = this.it.next()
                 t
-            case None => this.iter.next()
+            case None => this.it.next()
         }
     }
 }
 
 extend<T> Iterator<T> {
-    func peekable() {
-        Peekable(this)
+    func peekable(): PeekableIterator<T> {
+        PeekableIterator<T>(this)
     }
 }
 
@@ -152,7 +152,7 @@ func targetCommandMatch(command: Command, inputArgs: Array<String>): (Command, A
                 } else {
                     break
                 }
-            }        
+        }
     }
 
     // since inputs are from command line(getCommandList), slice here is safe
