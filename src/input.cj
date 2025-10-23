@@ -128,30 +128,11 @@ func targetCommandMatch(command: Command, inputArgs: Array<String>): (Command, A
     var processedCount = 0
 
     for (arg in inputArgs) {
-        // Stop extracting subcommands when we encounter an option (starts with -)
-        if (arg.startsWith("-")) {
-            break
-        }
-
-        // Try to match subcommand
         match (currentCommand._subcommands.get(arg)) {
             case Some(subcommand) =>
                 currentCommand = subcommand
                 processedCount++
-            case None =>
-                var found = false
-                for (cmd in currentCommand._subcommands.values()) {
-                    if (cmd._aliases.contains(arg)) {
-                        currentCommand = cmd
-                        processedCount++
-                        found = true
-                    }
-                }
-                if (found) {
-                    continue
-                } else {
-                    break
-                }
+            case None => break
         }
     }
 
