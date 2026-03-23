@@ -1,6 +1,5 @@
 package cli
 
-import std.convert.Parsable
 import std.collection.{ArrayList, HashMap}
 
 public class Arg {
@@ -143,38 +142,38 @@ public struct ArgMatch {
     /*  异常: 
         IllegalArgumentException
         NoneValueException */
-    public func get<T>(name: String): T where T <: Parsable<T> {
-        T.parse((this.args.get(name)?.last).flatten().getOrThrow())
+    public func get<T>(name: String): T where T <: ConvertFromString<T> {
+        T.convert((this.args.get(name)?.last).flatten().getOrThrow())
     }
 
-    public func tryGet<T>(name: String): Option<T> where T <: Parsable<T> {
+    public func tryGet<T>(name: String): Option<T> where T <: ConvertFromString<T> {
         match ((this.args.get(name)?.last).flatten()) {
             case None => None
-            case Some(t) => T.tryParse(t)
+            case Some(t) => T.tryConvert(t)
         }
     }
 
     /*  异常: 
         IllegalArgumentException
         NoneValueException */
-    public func getArray<T>(name: String): Array<T> where T <: Parsable<T> {
+    public func getArray<T>(name: String): Array<T> where T <: ConvertFromString<T> {
         let data = ArrayList<T>()
 
         for (v in this.args.get(name).getOrThrow()) {
-            data.add(T.parse(v))
+            data.add(T.convert(v))
         }
 
         data.toArray()
     }
 
-    public func tryGetArray<T>(name: String): Option<Array<T>> where T <: Parsable<T> {
+    public func tryGetArray<T>(name: String): Option<Array<T>> where T <: ConvertFromString<T> {
         match (this.args.get(name)) {
             case None => None
             case Some(t) =>
                 let data = ArrayList<T>()
 
                 for (v in t) {
-                    match (T.tryParse(v)) {
+                    match (T.tryConvert(v)) {
                         case None => return None
                         case Some(k) => data.add(k)
                     }
@@ -189,24 +188,5 @@ public struct ArgMatch {
             case Some(t) where t == "true" => true
             case _ => false
         }
-    }
-
-    // Hack, 以下函数都是为了规避不能给String扩展Parsable的问题
-    // 异常: NoneValueException
-    public func getString(name: String): String {
-        (this.args.get(name)?.last).flatten().getOrThrow()
-    }
-
-    public func tryGetString(name: String): Option<String> {
-        (this.args.get(name)?.last).flatten()
-    }
-
-    // 异常: NoneValueException
-    public func getStringArray(name: String): Array<String> {
-        this.args.get(name).getOrThrow()
-    }
-
-    public func tryGetStringArray(name: String): Option<Array<String>> {
-        this.args.get(name)
     }
 }
