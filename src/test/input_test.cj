@@ -223,7 +223,7 @@ class ArgMatchTest {
         ]
         let argMatch = ArgMatch(HashMap(input))
         // 已存在的选项
-        @Expect(argMatch.getString("name"), "user2")
+        @Expect(argMatch.get<String>("name"), "user2")
         @Expect(argMatch.isEnabled("flag1"), true)
         @Expect(argMatch.isEnabled("flag2"), false)
         @Expect(argMatch.get<Int64>("flag3"), -1)
@@ -234,7 +234,7 @@ class ArgMatchTest {
             argMatch.get<Int64>("age")
         )
         @ExpectThrows[NoneValueException](
-            argMatch.getString("age")
+            argMatch.get<String>("age")
         )
 
         // 解析失败的选项
@@ -263,15 +263,15 @@ class ArgMatchTest {
         ]
         let argMatch = ArgMatch(HashMap(input))
         // 已存在的选项
-        @Expect(argMatch.getStringArray("name"), ["user1", "user2", "user3"])
+        @Expect(argMatch.getArray<String>("name"), ["user1", "user2", "user3"])
         @Expect(argMatch.getArray<Bool>("flag1"), [true, false])
-        @Expect(argMatch.getStringArray("flag2"), ["a", "b", "c"])
+        @Expect(argMatch.getArray<String>("flag2"), ["a", "b", "c"])
         @Expect(argMatch.getArray<Float64>("flag3"), [-1.0, 0.3, 0.0])
         @Expect(argMatch.getArray<Int64>("flag4"), [1])
 
         // 不存在的选项
         @ExpectThrows[NoneValueException](
-            argMatch.getStringArray("age")
+            argMatch.getArray<String>("age")
         )
         @ExpectThrows[NoneValueException](
             argMatch.getArray<Bool>("age")
@@ -643,7 +643,7 @@ class NoArgsActionCommandTest {
             .noInputBuild("--output", "result.txt", "--debug")
             .action {
                 args =>
-                    @Expect(args.getString("output"), "result.txt")
+                    @Expect(args.get<String>("output"), "result.txt")
                     @Expect(args.isEnabled("debug"), true)
             }
 
@@ -669,7 +669,7 @@ class NoArgsActionCommandTest {
             .noInputBuild("--file", "file1.txt", "--file", "file2.txt", "--count", "5")
             .action {
                 args =>
-                    let files = args.getStringArray("file")
+                    let files = args.getArray<String>("file")
                     @Expect(files.size, 2)
                     @Expect(files[0], "file1.txt")
                     @Expect(files[1], "file2.txt")
@@ -688,8 +688,8 @@ class NoArgsActionCommandTest {
             .noInputBuild("-c", "config.json", "-o", "result.txt", "-v")
             .action {
                 args =>
-                    @Expect(args.getString("config"), "config.json")
-                    @Expect(args.getString("output"), "result.txt")
+                    @Expect(args.get<String>("config"), "config.json")
+                    @Expect(args.get<String>("output"), "result.txt")
                     @Expect(args.isEnabled("verbose"), true)
             }
 
@@ -704,7 +704,7 @@ class NoArgsActionCommandTest {
             .noInputBuild("file1.txt", "file2.txt", "--verbose")
             .action {
                 args =>
-                    let files = args.getStringArray("files")
+                    let files = args.getArray<String>("files")
                     @Expect(files.size, 2)
                     @Expect(files[0], "file1.txt")
                     @Expect(files[1], "file2.txt")
@@ -723,8 +723,8 @@ class NoArgsActionCommandTest {
             .noInputBuild("-c", "app.conf", "--output", "/tmp/out", "-d")
             .action {
                 args =>
-                    @Expect(args.getString("config"), "app.conf")
-                    @Expect(args.getString("output"), "/tmp/out")
+                    @Expect(args.get<String>("config"), "app.conf")
+                    @Expect(args.get<String>("output"), "/tmp/out")
                     @Expect(args.isEnabled("debug"), true)
             }
 
@@ -756,7 +756,7 @@ class NoArgsActionCommandTest {
             .noInputBuild("--files", "file1.txt", "--files", "file2.txt", "--verbose", "--files", "file3.txt")
             .action {
                 args =>
-                    let files = args.getStringArray("files")
+                    let files = args.getArray<String>("files")
                     @Expect(files.size, 3)
                     @Expect(files[0], "file1.txt")
                     @Expect(files[1], "file2.txt")
@@ -809,8 +809,8 @@ class NoArgsActionCommandTest {
             .noInputBuild("--input", "data.txt", "--output", "result.txt")
             .action {
                 args =>
-                    @Expect(args.getString("input"), "data.txt")
-                    @Expect(args.getString("output"), "result.txt")
+                    @Expect(args.get<String>("input"), "data.txt")
+                    @Expect(args.get<String>("output"), "result.txt")
             }
 
         command.build([])
@@ -825,7 +825,7 @@ class NoArgsActionCommandTest {
             .action {
                 args =>
                     // Default value should be used when not specified in noArgsAction
-                    @Expect(args.getString("format"), "json")
+                    @Expect(args.get<String>("format"), "json")
                     @Expect(args.isEnabled("verbose"), true)
             }
 
@@ -840,8 +840,8 @@ class NoArgsActionCommandTest {
             .noInputBuild("--path", "/usr/local/bin", "--pattern", "*.txt")
             .action {
                 args =>
-                    @Expect(args.getString("path"), "/usr/local/bin")
-                    @Expect(args.getString("pattern"), "*.txt")
+                    @Expect(args.get<String>("path"), "/usr/local/bin")
+                    @Expect(args.get<String>("pattern"), "*.txt")
             }
 
         command.build([])
@@ -856,8 +856,8 @@ class NoArgsActionCommandTest {
             .noInputBuild("--count", "42", "--threshold", "3.14", "--verbose")
             .action {
                 args =>
-                    @Expect(args.getString("count"), "42")
-                    @Expect(args.getString("threshold"), "3.14")
+                    @Expect(args.get<String>("count"), "42")
+                    @Expect(args.get<String>("threshold"), "3.14")
                     @Expect(args.isEnabled("verbose"), true)
             }
 
@@ -872,8 +872,8 @@ class NoArgsActionCommandTest {
             .noInputBuild("--name", "测试", "--description", "这是一个测试")
             .action {
                 args =>
-                    @Expect(args.getString("name"), "测试")
-                    @Expect(args.getString("description"), "这是一个测试")
+                    @Expect(args.get<String>("name"), "测试")
+                    @Expect(args.get<String>("description"), "这是一个测试")
             }
 
         command.build([])
@@ -887,8 +887,8 @@ class NoArgsActionCommandTest {
             .noInputBuild("--title", "", "--message", "")
             .action {
                 args =>
-                    @Expect(args.getString("title"), "")
-                    @Expect(args.getString("message"), "")
+                    @Expect(args.get<String>("title"), "")
+                    @Expect(args.get<String>("message"), "")
             }
 
         command.build([])
@@ -902,8 +902,8 @@ class NoArgsActionCommandTest {
             .noInputBuild("--title", "Hello World", "--description", "This is a test description")
             .action {
                 args =>
-                    @Expect(args.getString("title"), "Hello World")
-                    @Expect(args.getString("description"), "This is a test description")
+                    @Expect(args.get<String>("title"), "Hello World")
+                    @Expect(args.get<String>("description"), "This is a test description")
             }
 
         command.build([])

@@ -27,7 +27,7 @@ class CommandBuildTest {
     func testBuildWithInputMultipleArgs(): Unit {
         let command = Command("test").arg(Arg("name")).arg(Arg("age")).action {
             argMatch =>
-                @Expect("Alice", argMatch.getString("name"))
+                @Expect("Alice", argMatch.get("name"))
                 @Expect(25, argMatch.get<Int64>("age"))
         }
 
@@ -54,7 +54,7 @@ class CommandBuildTest {
         let subcommand = Command("run").arg(Arg("env")).action {
             argMatch =>
                 executed.value = true
-                @Expect("prod", argMatch.getString("env"))
+                @Expect("prod", argMatch.get<String>("env"))
         }
 
         let command = Command("test").subcommand(subcommand).action {_ =>}
@@ -112,7 +112,7 @@ class CommandAliasTest {
             .arg(Arg("name"))
             .action { argMatch =>
                 executed.value = true
-                nameValue.value = argMatch.getString("name")
+                nameValue.value = argMatch.get("name")
             }
         
         let rootCommand = Command("root")
@@ -148,7 +148,7 @@ class CommandAliasTest {
             .arg(Arg("input").positionalArgsSet(false, 0, 1..1))
             .action { argMatch =>
                 executed.value = true
-                positionalValue.value = argMatch.getString("input")
+                positionalValue.value = argMatch.get("input")
             }
         
         let rootCommand = Command("tool")
