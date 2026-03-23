@@ -1,3 +1,10 @@
+# v0.3.0
+
+## BREAKING CHANGE
+
+- **ConvertFromString 接口**: 新增 `ConvertFromString<T>` 接口，统一类型转换逻辑
+- **移除 String 专用 API**: 移除了 `getString`, `tryGetString`, `getStringArray`, `tryGetStringArray` 方法, 替代方案: 使用 `get<String>()`, `tryGet<String>()`, `getArray<String>()`, `tryGetArray<String>()`
+
 # 重要说明(2026-01-07)
 
 项目将上传到中心仓，但之前的版本号未按语义化版本规范管理，因此当前需要对CHANGELOG和版本号进行更改，特此说明。

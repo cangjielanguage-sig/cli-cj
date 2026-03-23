@@ -3,7 +3,7 @@
 </div>
 
 <p align="center">
-<img alt="" src="https://img.shields.io/badge/release-v0.2.0-brightgreen" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/release-v0.3.0-brightgreen" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/build-pass-brightgreen" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/license-MulanPSL 2.0-blue" style="display: inline-block;" />
 </p>
@@ -27,8 +27,12 @@
 
 ### 安装 
 
-在项目的`cjpm.toml`中，`[dependencies]`下添加以下内容：
+项目已经上传中心仓，可以在`cangjie-sdk-1.1.0`以上版本直接使用项目，在`cjpm.toml`的`[dependencies]`下添加该内容
+```toml
+cli = "0.3.0"
+```
 
+当然也可以使用git直接指定源仓库
 ```toml
 cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
 ```
@@ -68,7 +72,7 @@ cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
                 .help("你的名字")
                 .defaultValue<String>("访客"))
             .action { argMatch =>
-                let name = argMatch.getString("name") // 获取 String 类型的参数
+                let name = argMatch.get<String>("name") // 获取 String 类型的参数
                 println("你好, ${name}!")
             }
     }
@@ -85,7 +89,7 @@ cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
                 .help("你的名字")
                 .defaultValue<String>("访客"))
             .action { argMatch =>
-                let name = argMatch.getString("name") // 获取 String 类型的参数
+                let name = argMatch.get<String>("name") // 获取 String 类型的参数
                 println("你好, ${name}!")
             }
 
@@ -96,7 +100,7 @@ cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
                 .help("要问候的名字")
                 .required(true))
             .action { argMatch =>
-                let name = argMatch.getString("name")
+                let name = argMatch.get<String>("name")
                 println("你好, ${name}!")
             }
 
@@ -124,7 +128,7 @@ cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
                 .help("你的名字")
                 .defaultValue<String>("访客"))
             .action { argMatch =>
-                let name = argMatch.getString("name") // 获取 String 类型的参数
+                let name = argMatch.get<String>("name") // 获取 String 类型的参数
                 println("你好, ${name}!")
             }
             .subcommand(Command("greet")
@@ -134,7 +138,7 @@ cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
                     .help("要问候的名字")
                     .required(true))
                 .action { argMatch =>
-                    let name = argMatch.getString("name")
+                    let name = argMatch.get<String>("name")
                     println("你好, ${name}!")
                 })
             .build()
@@ -222,15 +226,11 @@ cli = { git = "https://gitcode.com/mcbbsandnz/cli-cj", branch = "main" }
 
 在命令的 `action` 函数中，您会收到一个 `ArgMatch` 对象。此对象提供以类型安全的方式访问已解析参数的方法。
 
-*   **`args.get<T>(name: String): T`:** 获取具有给定名称的参数的值，类型为 `T`。如果找不到参数或无法解析为 `T`，则抛出错误。 `T` 必须实现 `Parsable<T>`。
+*   **`args.get<T>(name: String): T`:** 获取具有给定名称的参数的值，类型为 `T`。如果找不到参数或无法解析为 `T`，则抛出错误。 `T` 必须实现 `ConvertFromString<T>`（内置类型已默认支持）。
 *   **`args.tryGet<T>(name: String): Option<T>`:** 尝试获取具有给定名称的参数的值，类型为 `T`，如果找不到参数或无法解析，则返回 `None`。
 *   **`args.getArray<T>(name: String): Array<T>`:** 获取具有给定名称的参数的所有值，类型为 `T` 的数组。对于具有 `ArgAction.Append` 或默认值为列表的参数很有用。
 *   **`args.tryGetArray<T>(name: String): Option<Array<T>>`:** 尝试获取所有值作为数组，如果找不到参数或任何值无法解析，则返回 `None`。
 *   **`args.isEnabled(name: String): Bool`:** 检查标志参数（例如，带有 `ArgAction.SetTrue` 或 `ArgAction.SetFalse` 的参数）是否已启用（在命令行上存在）。
-*   **`args.getString(name: String): String`:** 获取参数值作为 String。如果未找到，则抛出错误。
-*   **`args.tryGetString(name: String): Option<String>`:** 尝试获取参数值作为 String，如果未找到，则返回 `None`。
-*   **`args.getStringArray(name: String): Array<String>`:** 获取所有参数值作为 String 数组。
-*   **`args.tryGetStringArray(name: String): Option<Array<String>>`:** 尝试获取所有参数值作为 String 数组，如果未找到，则返回 `None`。
 
 ## 帮助系统
 
@@ -303,7 +303,7 @@ func createFileCountCommand(): Command {
         .arg(Arg("words").short(r'w').action(ArgAction.SetTrue).help("计算字数而不是行数"))
         .action {
             args =>
-            let filepath = args.getString("filepath")
+            let filepath = args.get<String>("filepath")
             let countWords = args.isEnabled("words")
 
             println("正在处理文件: ${filepath}")
@@ -340,7 +340,7 @@ func createNetworkPingCommand(): Command {
         .noInputBuild("--host", "localhost") // 无输入参数时默认ping本地主机
         .action {
             args =>
-            let host = args.getString("host")
+            let host = args.get<String>("host")
             let count = args.get<Int64>("count")
 
             println("正在 ping ${host} ${count} 次...")
@@ -361,7 +361,7 @@ func createDownloadCommand(): Command {
                 "开启详细过程打印\n" |> println
             }
 
-            "正在下载${args.getString("url")}" |> println
+            "正在下载${args.get<String>("url")}" |> println
         }
 }
 
@@ -380,7 +380,7 @@ main(): Unit {
         )
         .action {
             args =>
-            let host = args.getString("host")
+            let host = args.get<String>("host")
             let count = args.get<Int64>("count")
 
             println("正在 ping ${host} ${count} 次...")
