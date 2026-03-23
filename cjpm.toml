@@ -10,5 +10,6 @@
   override-compile-option = ""
   link-option = ""
   package-configuration = {}
+  exclude = ["test"]
 
 [dependencies]
