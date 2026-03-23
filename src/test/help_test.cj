@@ -160,7 +160,7 @@ class HelpTest {
     }
 
     @TestCase
-    func testonlyPositionalArgs() {
+    func testOnlyPositionalArgs() {
         @Expect("Options:\n  --y      y  help\n\n", Command("").arg(Arg("x").positionalArgsSet(true, 0, 1..1)).arg(Arg("y").help("y  help")) |> getCommandHelp)
     }
 }

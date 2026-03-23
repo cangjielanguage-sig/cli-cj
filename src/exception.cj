@@ -9,20 +9,20 @@ func handleCliException(e: CliException): Nothing {
             ex.f()
             exit(0)
         case _ =>
-            getStdErr().writeln(e.diplayMessage)
+            getStdErr().writeln(e.displayMessage)
             exit(1)
     }
 }
 
 abstract class CliException <: Exception {
-    public prop diplayMessage: String
+    public prop displayMessage: String
 }
 
 // 非法参数异常
 class InvalidArgumentException <: CliException {
     public let msg: String
 
-    public prop diplayMessage: String {
+    public prop displayMessage: String {
         get() {
             this.msg
         }
@@ -46,7 +46,7 @@ class InvalidArgumentException <: CliException {
 class MissingRequiredArgumentException <: CliException {
     public let msg: String
 
-    public prop diplayMessage: String {
+    public prop displayMessage: String {
         get() {
             this.msg
         }
@@ -72,7 +72,7 @@ class MissingRequiredArgumentException <: CliException {
 class MissingArgumentValueException <: CliException {
     public let msg: String
 
-    public prop diplayMessage: String {
+    public prop displayMessage: String {
         get() {
             this.msg
         }
@@ -92,7 +92,7 @@ class MissingArgumentValueException <: CliException {
 class TerminationException <: CliException {
     public let f: () -> Unit
 
-    public prop diplayMessage: String {
+    public prop displayMessage: String {
         get() {
             ""
         }
