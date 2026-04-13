@@ -189,4 +189,9 @@ public struct ArgMatch {
             case _ => false
         }
     }
+
+    // SetTrue/SetFalse类型就算没有调用，因底层实现方式，会返回长度为1
+    public func getCallCount(name: String): Int64 {
+        args.get(name).getOrThrow().size
+    }
 }
