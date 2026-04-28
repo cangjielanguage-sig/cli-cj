@@ -1,3 +1,19 @@
+# v0.4.1
+
+## 修复
+
+- **帮助命令输出对齐**: 修复 help 输出信息没有左对齐的问题
+
+# v0.4.0
+
+## 新增功能
+
+- **getCallCount 方法**: 为 `Arg` 类添加 `getCallCount()` 方法，用于获取参数被调用的次数
+
+## 修复
+
+- **文件名修正**: 更正文件名 `conver_from_string.cj` 为 `convert_from_string.cj`
+
 # v0.3.0
 
 ## BREAKING CHANGE

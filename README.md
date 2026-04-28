@@ -3,7 +3,7 @@
 </div>
 
 <p align="center">
-<img alt="" src="https://img.shields.io/badge/release-v0.3.0-brightgreen" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/release-v0.4.1-brightgreen" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/build-pass-brightgreen" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/license-MulanPSL 2.0-blue" style="display: inline-block;" />
 </p>
@@ -29,7 +29,7 @@
 
 项目已经上传中心仓，可以在`cangjie-sdk-1.1.0`以上版本直接使用项目，在`cjpm.toml`的`[dependencies]`下添加该内容
 ```toml
-cli = "0.3.0"
+cli = "0.4.1"
 ```
 
 当然也可以使用git直接指定源仓库
