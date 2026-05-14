@@ -195,12 +195,9 @@ func addHelpArg(command: Command): Command {
         addHelpArg(subcommand)
     }
 
-    command._args.add("help", Arg("help").short(r'h').action(Terminate {
+    command.arg(Arg("help").short(r'h').action(Terminate {
         getStdOut().writeln(helpPrint(command))
     }).help("打印帮助信息"))
-
-    // Hack, 暂时规避没有将help参数加入最长参数/命令名计算的问题
-    command.maxSubcommandOrArgSize = max(command.maxSubcommandOrArgSize, "-h, --help".size)
 
     command
 }
