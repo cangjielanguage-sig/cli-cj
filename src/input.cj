@@ -134,10 +134,8 @@ func targetCommandMatch(command: Command, inputArgs: Array<String>): (Command, A
     for (arg in inputArgs) {
         match ((currentCommand._subcommands.get(arg), currentCommand.subcommandAlias.get(arg))) {
             // 命令名和别名相同的情况已经在创建时就被拦截
-            case (Some(subcommand), None) =>
-                handle(subcommand)
-            case (None, Some(subcommand)) =>
-                handle(subcommand)
+            case (Some(subcommand), None) => handle(subcommand)
+            case (None, Some(subcommand)) => handle(subcommand)
             case _ => break
         }
     }

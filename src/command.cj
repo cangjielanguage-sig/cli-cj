@@ -80,12 +80,15 @@ public class Command {
      * @throws IllegalArgumentException 当子命令名重复或子命令别名冲突
      */
     public func subcommand(subcommand: Command): This {
-        if (let Some(_) <- this._subcommands.add(subcommand.name, subcommand) || this.subcommandAlias.keys().contains(subcommand.name)){
+        if (let Some(_) <- this._subcommands.add(subcommand.name, subcommand) || this
+            .subcommandAlias
+            .keys()
+            .contains(subcommand.name)) {
             throw IllegalArgumentException("重复定义：${subcommand.name}")
         }
 
-        for (a in subcommand._aliases){
-            if (this._subcommands.keys().contains(a) || let Some(_) <- this.subcommandAlias.add(a, subcommand)){
+        for (a in subcommand._aliases) {
+            if (this._subcommands.keys().contains(a) || let Some(_) <- this.subcommandAlias.add(a, subcommand)) {
                 throw IllegalArgumentException("别名冲突：${a}")
             }
         }
@@ -111,7 +114,6 @@ public class Command {
         this
     }
 
-    
     public func aliases(aliases: Array<String>): This {
         for (a in aliases) {
             this.alias(a)

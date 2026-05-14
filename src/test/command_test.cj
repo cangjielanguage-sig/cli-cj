@@ -205,7 +205,7 @@ class CommandAliasTest {
 
     let commandName = "original"
     let commandAlias = ["first_alias", "second_alias", "third_alias"]
-    @TestCase[alias in commandAlias.concat([commandName])]
+    @TestCase[alias in commandAlias.concat([ commandName ])]
     func testCommandWithMultipleAliasesCanUseAnyAlias(alias: String) {
         let executed = Box(false)
 
