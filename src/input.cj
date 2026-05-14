@@ -126,13 +126,19 @@ func inputArgsAnalyze(command: Command, args: HashMap<String, ArrayList<?InputAr
 func targetCommandMatch(command: Command, inputArgs: Array<String>): (Command, Array<String>) {
     var currentCommand = command
     var processedCount = 0
+    func handle(subcommand: Command) {
+        currentCommand = subcommand
+        processedCount++
+    }
 
     for (arg in inputArgs) {
-        match (currentCommand._subcommands.get(arg)) {
-            case Some(subcommand) =>
-                currentCommand = subcommand
-                processedCount++
-            case None => break
+        match ((currentCommand._subcommands.get(arg), currentCommand.subcommandAlias.get(arg))) {
+            // 命令名和别名相同的情况已经在创建时就被拦截
+            case (Some(subcommand), None) =>
+                handle(subcommand)
+            case (None, Some(subcommand)) =>
+                handle(subcommand)
+            case _ => break
         }
     }
 
