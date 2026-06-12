@@ -170,11 +170,23 @@ public class Command {
         this
     }
 
+    func demo(data: UInt16): UInt16 {
+        let result = data + 1
+
+        if(result >= 300) {
+            return result
+        }
+
+        demo(result)
+    }
+
     public func build(): Unit {
         this |> checkCommandAction |> addHelpArg |> inputMatch
     }
 
     public func build(input: Array<String>): Unit {
+        demo(0)
+
         this |> checkCommandAction |> addHelpArg |> {command => inputMatch(command, inputArgs: input)}
     }
 }
